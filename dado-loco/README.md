@@ -6,6 +6,7 @@ Es el mismo sitio de la semana 3 (HTML, CSS y Bootstrap), pasado a **Angular 20*
 
 - **Semana 4** (actividad formativa 3): *Integrando un framework a nuestro FrontEnd*.
 - **Semana 5** (actividad formativa 4): *Implementando pruebas unitarias*: formularios reactivos, validaciones, eventos y pruebas con Jasmine y Karma.
+- **Semana 6** (actividad sumativa 2): *Aplicando calidad a nuestro desarrollo FrontEnd*: documentación con Compodoc, más pruebas unitarias y `ngModel`.
 
 ## Cómo ejecutarlo
 
@@ -82,7 +83,7 @@ public/img/                    Imágenes de categorías y juegos
 | Datos estáticos en variables del `.ts` | `datos/datos.ts` y los servicios |
 | `*ngIf` | Agotado / últimas unidades, carrito vacío, menú según el rol, mensajes, "no encontrado", columnas solo para el admin |
 | `*ngFor` | Categorías del inicio y del menú, tarjetas de juegos, filas del carrito, historial y tablas de administración |
-| `[(ngModel)]` | Se usó en la semana 4; en la semana 5 se reemplazó por formularios reactivos (ver abajo) |
+| `[(ngModel)]` | Se usó en la semana 4; en la semana 5 los formularios pasaron a ser reactivos. En la semana 6 vuelve en el selector de orden del catálogo (ver abajo) |
 | Pasar datos entre páginas | Parámetros de ruta (`/producto/:id`, `/categoria/:nombre`), `queryParams` (`/login?volver=/carrito`) y `NavigationExtras` con `state` (el carrito envía el pedido a `/compra-exitosa`) |
 | Sin validaciones ni JS de formularios | No se copiaron `validaciones.js`, `formulario.js` ni los JS por página |
 
@@ -116,11 +117,58 @@ Usa **Jasmine** (para escribir las pruebas) y **Karma** (las ejecuta en Chrome).
 ng test --watch=false --browsers=ChromeHeadless
 ```
 
+Son **24 pruebas en 7 archivos**:
+
 | Archivo | Qué prueba |
 |---|---|
 | `app.spec.ts` | La app se crea y muestra el logo en el menú |
 | `paginas/registro/registro.spec.ts` | Formulario vacío inválido y dirección opcional; contraseñas distintas; largo, número y mayúscula de la contraseña; formato del correo; menos de 13 años; enviar un formulario inválido marca los errores y no registra; registro exitoso y botón Limpiar |
+| `paginas/login/login.spec.ts` | Datos incorrectos muestran error y no inician sesión; el administrador va a `/admin` y el cliente a `/catalogo`; vuelve a la página que pidió sesión solo si es una ruta propia |
+| `paginas/catalogo/catalogo.spec.ts` | Muestra los 12 juegos con `*ngFor` y filtra por categoría; mensaje de `*ngIf` sin resultados; el select con `[(ngModel)]` reordena la lista |
+| `servicios/tienda.service.spec.ts` | Precio con descuento; el carrito no supera el stock; la compra guarda el pedido, descuenta stock y vacía el carrito; sin carrito no hay pedido |
+| `servicios/sesion.guard.spec.ts` | Sin sesión envía al login; el cliente no entra a la administración; el administrador sí |
 | `servicios/validadores.spec.ts` | Cálculo de la edad antes y después del cumpleaños; un campo con solo espacios cuenta como vacío |
+
+## Documentación (Compodoc)
+
+Todo el código está documentado con comentarios **JSDoc** (`/** ... */`) usando las directivas `@description`, `@param`, `@returns` y `@usageNotes`. La documentación se genera con **Compodoc**, que ya viene instalado en el proyecto (`devDependencies`), así que no hace falta instalarlo globalmente.
+
+Para generarla en la carpeta `documentation/`:
+
+```bash
+npm run docs
+```
+
+Para generarla y abrirla en el navegador en <http://localhost:8080>:
+
+```bash
+npm run docs:serve
+```
+
+Ahí se ven los componentes, servicios, guards, pipes, interfaces, rutas y un reporte de cobertura de documentación (*Documentation coverage*), que queda en **100 %**. La carpeta `documentation/` se genera, así que no se sube a Git.
+
+## Requisitos de la semana 6
+
+| Requisito | Dónde |
+|---|---|
+| Interfaz adaptada a 3 tamaños o más con la grilla de 12 columnas | Clases `col-12`, `col-sm-*`, `col-md-*`, `col-lg-*` y `row-cols-*` de Bootstrap en todas las páginas; probado en celular (375 px), tablet (768 px) y escritorio (1280 px) |
+| Angular en su versión actual | Angular 20 con componentes standalone |
+| Formularios reactivos con validaciones | Ver "Requisitos de la semana 5" |
+| Contraseña con 4 validaciones de seguridad o más | Mínimo 6 caracteres, máximo 18, al menos un número y al menos una mayúscula (`reglasClave` en `validadores.ts`) |
+| Variables y directivas `*ngIf`, `*ngFor` y `[(ngModel)]` | Datos en `datos.ts` y servicios; `*ngIf` y `*ngFor` en todas las páginas; `[(ngModel)]` en el orden del catálogo (`paginas/catalogo`) |
+| Pasar datos entre componentes | `@Input` en `ficha-producto` (lo usan inicio, catálogo y categoría), parámetros de ruta, `queryParams` y `NavigationExtras` |
+| Menú integrado | `componentes/encabezado`, incluido una sola vez en `app.html`, con menú desplegable de categorías y opciones según el rol |
+| 2 roles o más | Cliente y administrador (ver "Cuentas de prueba"), con `sesionGuard` y `adminGuard` |
+| Inicio de sesión, registro, recuperar contraseña y modificar perfil | `/login`, `/registro`, `/recuperar` y `/perfil` |
+| Páginas internas de la temática | Catálogo, categorías, detalle, carrito, compra exitosa (pago simulado), historial y administración (mantenedor de productos, inventario y usuarios) |
+| Pago simulado, sin WebPay | El carrito confirma y `/compra-exitosa` muestra el pedido; no se cobra nada |
+| 4 pruebas unitarias o más | 24 pruebas con Jasmine y Karma (ver "Pruebas unitarias") |
+| Documentación con la librería solicitada | Compodoc, con JSDoc en todo el código (ver "Documentación") |
+| Trabajo en Git | Un commit por avance en el repositorio; tareas en Trello (`docs/tareas-trello.md`) |
+
+## Entrega (ZIP)
+
+Comprime la carpeta `dado-loco` **sin** `node_modules`, `dist`, `.angular` ni `documentation`: se vuelven a crear con `npm install`, `ng build` y `npm run docs`.
 
 ## Tecnologías
 

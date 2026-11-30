@@ -4,18 +4,27 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { SesionService } from '../../servicios/sesion.service';
 import { camposIguales, correo, mensajeError, obligatorio, reglasClave } from '../../servicios/validadores';
 
-// La ruta /perfil tiene sesionGuard, así que aquí siempre hay un usuario conectado
+/**
+ * @description
+ * Modificación de perfil. Permite cambiar nombre, correo, dirección y, de forma opcional,
+ * la contraseña (con las mismas reglas del registro). La ruta tiene {@link sesionGuard},
+ * así que aquí siempre hay un usuario conectado.
+ */
 @Component({
   selector: 'app-perfil',
   imports: [NgIf, ReactiveFormsModule],
   templateUrl: './perfil.html',
 })
 export class Perfil {
+  /** Sesión: usuario conectado. */
   sesion = inject(SesionService);
+  /** Constructor de formularios reactivos. */
   private fb = inject(FormBuilder);
 
-  // Copia de los datos: se editan en el formulario y solo se guardan al enviar.
-  // La contraseña nueva es opcional, pero si se escribe debe cumplir las mismas reglas del registro.
+  /**
+   * Copia de los datos del usuario: se editan aquí y solo se guardan al enviar.
+   * La contraseña nueva es opcional, pero si se escribe debe cumplir las reglas del registro.
+   */
   formulario = this.fb.nonNullable.group(
     {
       usuario: [{ value: '', disabled: true }],
@@ -27,12 +36,15 @@ export class Perfil {
     },
     { validators: camposIguales('clave', 'repetir') }
   );
+  /** Mensaje de confirmación después de guardar. */
   mensaje = '';
 
+  /** @description Carga los datos del usuario al abrir la página. */
   constructor() {
     this.cargar();
   }
 
+  /** @description Copia los datos del usuario conectado al formulario. */
   cargar(): void {
     const u = this.sesion.usuarioActual;
     this.formulario.reset({
@@ -45,6 +57,11 @@ export class Perfil {
     });
   }
 
+  /**
+   * @description Mensaje de error de un campo, solo si el usuario ya pasó por él.
+   * @param campo Nombre del campo.
+   * @returns Texto del error, o vacío.
+   */
   error(campo: string): string {
     const control = this.formulario.get(campo);
     if (!control?.touched) return '';
@@ -52,11 +69,13 @@ export class Perfil {
     return mensajeError(control);
   }
 
+  /** @description Descarta los cambios y vuelve a los datos guardados. */
   deshacer(): void {
     this.cargar();
     this.mensaje = '';
   }
 
+  /** @description Valida el formulario y guarda los cambios del perfil. */
   guardar(): void {
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();

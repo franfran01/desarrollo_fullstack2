@@ -13,7 +13,11 @@ import { Recuperar } from './paginas/recuperar/recuperar';
 import { Registro } from './paginas/registro/registro';
 import { adminGuard, sesionGuard } from './servicios/sesion.guard';
 
-// Cada HTML de la semana 3 pasa a ser una ruta. Las rutas con ":" reciben datos en la URL.
+/**
+ * Rutas de la aplicación. Cada HTML de la semana 3 pasa a ser una ruta; las rutas con `:`
+ * reciben datos en la URL. `/perfil` y `/historial` piden sesión ({@link sesionGuard})
+ * y `/admin` es solo para el administrador ({@link adminGuard}).
+ */
 export const routes: Routes = [
   { path: '', component: Inicio, title: 'Dado Loco | Juegos de mesa' },
   { path: 'catalogo', component: Catalogo, title: 'Catálogo | Dado Loco' },

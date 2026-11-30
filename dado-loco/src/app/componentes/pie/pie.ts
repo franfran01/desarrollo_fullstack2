@@ -3,6 +3,14 @@ import { NgFor } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CATEGORIAS } from '../../datos/datos';
 
+/**
+ * @description Pie de página común a todas las páginas, con enlaces a la tienda, las categorías y la cuenta.
+ *
+ * @usageNotes
+ * ```html
+ * <app-pie />
+ * ```
+ */
 @Component({
   selector: 'app-pie',
   imports: [NgFor, RouterLink],
@@ -47,6 +55,8 @@ import { CATEGORIAS } from '../../datos/datos';
   `,
 })
 export class Pie {
+  /** Año actual para el texto de derechos. */
   anio = new Date().getFullYear();
+  /** Categorías que se listan con `*ngFor`. */
   categorias = CATEGORIAS;
 }

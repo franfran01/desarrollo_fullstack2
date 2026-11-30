@@ -1,38 +1,77 @@
 import { Injectable } from '@angular/core';
 import { CATEGORIAS, ItemCarrito, Pedido, Producto, PRODUCTOS_INICIALES, Usuario } from '../datos/datos';
 
+/**
+ * @description Línea del carrito ya unida con los datos del juego, lista para mostrarse.
+ */
 export interface LineaCarrito {
+  /** Juego con sus datos actuales (precio, stock, imagen). */
   producto: Producto;
+  /** Unidades, ya ajustadas al stock disponible. */
   cantidad: number;
 }
 
-/* ==========================================================
-   Productos, carrito y pedidos.
-   Los datos viven en variables del servicio (en memoria):
-   se comparten entre páginas y vuelven al inicio al recargar.
-   ========================================================== */
+/**
+ * @description
+ * Productos, carrito y pedidos de la tienda. Los datos viven en variables del
+ * servicio (en memoria): se comparten entre todas las páginas y vuelven a los
+ * datos iniciales al recargar el navegador.
+ *
+ * @usageNotes
+ * ```ts
+ * tienda = inject(TiendaService);
+ *
+ * this.tienda.agregarAlCarrito('catan', 2);   // devuelve las unidades agregadas
+ * const lineas = this.tienda.detalleCarrito();
+ * const total = this.tienda.totalDetalle(lineas);
+ * ```
+ */
 @Injectable({ providedIn: 'root' })
 export class TiendaService {
+  /** Catálogo actual (copia de {@link PRODUCTOS_INICIALES} que el administrador puede modificar). */
   productos: Producto[] = structuredClone(PRODUCTOS_INICIALES);
+
+  /** Juegos y cantidades que el visitante o cliente agregó al carrito. */
   carrito: ItemCarrito[] = [];
+
+  /** Compras confirmadas de todos los clientes. */
   pedidos: Pedido[] = [];
 
   /* ---------- Productos ---------- */
 
+  /**
+   * @description Busca un juego por su id.
+   * @param id Id del juego, por ejemplo `catan`.
+   * @returns El juego, o `undefined` si no existe.
+   */
   buscarProducto(id: string): Producto | undefined {
     return this.productos.find((p) => p.id === id);
   }
 
+  /**
+   * @description Busca una categoría por su id.
+   * @param id Id de la categoría, por ejemplo `cartas`.
+   * @returns La categoría, o `undefined` si no existe.
+   */
   buscarCategoria(id: string) {
     return CATEGORIAS.find((c) => c.id === id);
   }
 
-  // Se redondea a la decena, igual que los precios de oferta de la semana 2
+  /**
+   * @description Precio con descuento, redondeado a la decena como los precios de oferta de la semana 2.
+   * @param p Juego del que se calcula el precio.
+   * @returns Precio final en pesos.
+   */
   precioFinal(p: Producto): number {
     return Math.round((p.precio * (100 - p.descuento)) / 1000) * 10;
   }
 
-  // Id legible a partir del nombre: "La Isla Prohibida" -> "la-isla-prohibida"
+  /**
+   * @description Crea un id legible a partir del nombre, sin repetir uno existente.
+   * Por ejemplo, "La Isla Prohibida" pasa a `la-isla-prohibida`.
+   * @param nombre Nombre del juego.
+   * @returns Id único para la URL.
+   */
   private crearId(nombre: string): string {
     const base = nombre.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
       .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'juego';
@@ -41,13 +80,21 @@ export class TiendaService {
     return id;
   }
 
-  // Sin id agrega un juego nuevo (con la imagen de su categoría); con id lo modifica
+  /**
+   * @description Agrega un juego nuevo (con la imagen de su categoría) o modifica uno existente.
+   * @param datos Datos del formulario de administración.
+   * @param id Id del juego que se edita; sin id se agrega uno nuevo.
+   */
   guardarProducto(datos: Omit<Producto, 'id' | 'imagen'>, id?: string): void {
     const existente = id ? this.buscarProducto(id) : undefined;
     if (existente) Object.assign(existente, datos);
     else this.productos.push({ id: this.crearId(datos.nombre), imagen: `img/cat-${datos.categoria}.svg`, ...datos });
   }
 
+  /**
+   * @description Quita un juego del catálogo y también del carrito.
+   * @param id Id del juego.
+   */
   eliminarProducto(id: string): void {
     this.productos = this.productos.filter((p) => p.id !== id);
     this.quitarDelCarrito(id);
@@ -55,7 +102,12 @@ export class TiendaService {
 
   /* ---------- Carrito ---------- */
 
-  // Devuelve cuántas unidades se agregaron de verdad (nunca más que el stock)
+  /**
+   * @description Agrega unidades de un juego al carrito, sin pasar el stock disponible.
+   * @param id Id del juego.
+   * @param cantidad Unidades que se quieren agregar (1 por defecto).
+   * @returns Cuántas unidades se agregaron de verdad (0 si ya no queda stock).
+   */
   agregarAlCarrito(id: string, cantidad = 1): number {
     const producto = this.buscarProducto(id);
     if (!producto) return 0;
@@ -68,17 +120,29 @@ export class TiendaService {
     return despues - antes;
   }
 
+  /**
+   * @description Cambia la cantidad de una línea del carrito, entre 1 y el stock del juego.
+   * @param id Id del juego.
+   * @param cantidad Cantidad nueva escrita por el usuario.
+   */
   cambiarCantidad(id: string, cantidad: number): void {
     const item = this.carrito.find((i) => i.id === id);
     const stock = this.buscarProducto(id)?.stock ?? 0;
     if (item) item.cantidad = Math.max(1, Math.min(Math.floor(cantidad) || 1, stock));
   }
 
+  /**
+   * @description Quita un juego del carrito.
+   * @param id Id del juego.
+   */
   quitarDelCarrito(id: string): void {
     this.carrito = this.carrito.filter((i) => i.id !== id);
   }
 
-  // Une el carrito con los productos: ignora los eliminados o agotados y ajusta al stock
+  /**
+   * @description Une el carrito con los datos de cada juego. Ignora los eliminados o agotados y ajusta la cantidad al stock.
+   * @returns Las líneas del carrito listas para mostrarse.
+   */
   detalleCarrito(): LineaCarrito[] {
     const lineas: LineaCarrito[] = [];
     for (const item of this.carrito) {
@@ -88,17 +152,32 @@ export class TiendaService {
     return lineas;
   }
 
+  /**
+   * @description Suma el precio final de todas las líneas.
+   * @param lineas Líneas obtenidas con `detalleCarrito()`.
+   * @returns Total en pesos.
+   */
   totalDetalle(lineas: LineaCarrito[]): number {
     return lineas.reduce((suma, l) => suma + this.precioFinal(l.producto) * l.cantidad, 0);
   }
 
+  /**
+   * @description Cuenta las unidades del carrito; es el número que aparece en el ícono del menú.
+   * @returns Total de unidades.
+   */
   unidadesEnCarrito(): number {
     return this.carrito.reduce((suma, i) => suma + i.cantidad, 0);
   }
 
   /* ---------- Pedidos ---------- */
 
-  // Compra simulada: guarda el pedido, descuenta stock y vacía el carrito. No cobra nada.
+  /**
+   * @description Compra simulada: guarda el pedido, descuenta el stock y vacía el carrito. No cobra nada.
+   * @param usuario Cliente que compra.
+   * @param direccion Dirección de despacho.
+   * @param pago Medio de pago elegido.
+   * @returns El pedido creado, o `null` si el carrito estaba vacío.
+   */
   confirmarCompra(usuario: Usuario, direccion: string, pago: string): Pedido | null {
     const lineas = this.detalleCarrito();
     if (!lineas.length) return null;

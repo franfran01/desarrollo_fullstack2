@@ -1,4 +1,4 @@
-# Tablero Trello — Dado Loco (semanas 4 y 5)
+# Tablero Trello — Dado Loco (semanas 4, 5 y 6)
 
 Agrega estas tareas al tablero de las semanas anteriores, con las mismas 4 listas:
 
@@ -44,3 +44,19 @@ Mueve cada tarjeta a la lista que corresponda según tu avance real.
 | 24 | Pruebas manuales | `ng serve` y revisar cada formulario con datos válidos e inválidos |
 | 25 | README | Requisitos de la semana 5 y cómo correr las pruebas |
 | 26 | Entrega | ZIP sin `node_modules` + links de Git y Trello en el AVA |
+
+## Tareas de la semana 6
+
+| # | Tarea | Descripción |
+|---|---|---|
+| 27 | Análisis del requerimiento | Leer guía, instrucciones específicas y pauta de la semana 6 |
+| 28 | Revisar requisitos pendientes | Comparar la pauta con lo hecho en las semanas 4 y 5 (roles, páginas, formularios, menú, responsividad) |
+| 29 | Instalar Compodoc | `npm install --save-dev @compodoc/compodoc` y scripts `npm run docs` / `npm run docs:serve` |
+| 30 | Documentar el código | Comentarios JSDoc con `@description`, `@param`, `@returns` y `@usageNotes` en componentes, servicios, guards, pipe, validadores y datos |
+| 31 | Generar la documentación | `npm run docs:serve` y revisar que la cobertura de documentación llegue al 100 % |
+| 32 | Volver a usar `ngModel` | Selector "Ordenar por" del catálogo con `[(ngModel)]` |
+| 33 | Más pruebas unitarias | `login.spec.ts`, `catalogo.spec.ts`, `tienda.service.spec.ts` y `sesion.guard.spec.ts` (24 pruebas en total) |
+| 34 | Pruebas manuales | `ng serve` y recorrer todas las páginas con los dos roles en celular, tablet y PC |
+| 35 | README | Requisitos de la semana 6, documentación y pruebas |
+| 36 | Grabar el video | Kaltura, siguiendo `Semana 06/guion-video.md` |
+| 37 | Entrega | ZIP sin `node_modules`, `dist`, `.angular` ni `documentation` + links de Git, Trello y video en el AVA |

@@ -1,19 +1,42 @@
 import { AbstractControl, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 
-/* ==========================================================
-   Validadores de los formularios reactivos.
-   Los que trae Angular (Validators) se combinan con estos
-   propios para cubrir las reglas de la actividad.
-   ========================================================== */
+/**
+ * Validadores de los formularios reactivos. Los que trae Angular (`Validators`)
+ * se combinan con estos propios para cubrir las reglas de la actividad.
+ *
+ * @usageNotes
+ * ```ts
+ * formulario = inject(FormBuilder).nonNullable.group(
+ *   {
+ *     correo: ['', [obligatorio, correo]],
+ *     clave: ['', [obligatorio, ...reglasClave]],
+ *     repetir: ['', obligatorio],
+ *     fecha: ['', [obligatorio, edadMinima(13)]],
+ *   },
+ *   { validators: camposIguales('clave', 'repetir') }
+ * );
+ * ```
+ */
 
-// Como Validators.required, pero un texto con solo espacios también cuenta como vacío
+/**
+ * Como `Validators.required`, pero un texto con solo espacios también cuenta como vacío.
+ * @param control Campo que se valida.
+ * @returns `{ required: true }` si está vacío; `null` si tiene texto.
+ */
 export const obligatorio: ValidatorFn = (control) =>
   String(control.value ?? '').trim() ? null : { required: true };
 
-// Validators.email acepta "ana@correo" sin dominio; este exige algo como "ana@correo.cl"
+/**
+ * Formato de correo con dominio. `Validators.email` acepta "ana@correo"; este exige algo como "ana@correo.cl".
+ * Si no cumple, el error es `pattern`.
+ */
 export const correo: ValidatorFn = Validators.pattern(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/);
 
-// Al menos un número y una mayúscula (el largo lo revisan minLength y maxLength)
+/**
+ * Exige al menos un número y una letra mayúscula. El largo lo revisan `minLength` y `maxLength`.
+ * @param control Campo de contraseña.
+ * @returns `sinNumero` y/o `sinMayuscula`, o `null` si cumple (o si está vacío).
+ */
 export const claveSegura: ValidatorFn = (control) => {
   const clave = String(control.value ?? '');
   if (!clave) return null;
@@ -23,10 +46,18 @@ export const claveSegura: ValidatorFn = (control) => {
   return Object.keys(errores).length ? errores : null;
 };
 
-// Reglas completas de la contraseña: entre 6 y 18 caracteres, un número y una mayúscula
+/**
+ * Las 4 reglas de seguridad de la contraseña: mínimo 6 caracteres, máximo 18,
+ * al menos un número y al menos una mayúscula.
+ */
 export const reglasClave: ValidatorFn[] = [Validators.minLength(6), Validators.maxLength(18), claveSegura];
 
-// Calcula la edad cumplida a la fecha de hoy (fecha en formato AAAA-MM-DD del input date)
+/**
+ * Calcula la edad cumplida a una fecha.
+ * @param fecha Fecha de nacimiento en formato `AAAA-MM-DD` (como la entrega el input date).
+ * @param hoy Fecha de referencia; por defecto, hoy. Se puede cambiar en las pruebas.
+ * @returns Años cumplidos.
+ */
 export function calcularEdad(fecha: string, hoy = new Date()): number {
   const [anio, mes, dia] = fecha.split('-').map(Number);
   let edad = hoy.getFullYear() - anio;
@@ -35,6 +66,11 @@ export function calcularEdad(fecha: string, hoy = new Date()): number {
   return edad;
 }
 
+/**
+ * Crea un validador que exige una edad mínima a partir de la fecha de nacimiento.
+ * @param minima Edad mínima en años (en el registro, 13).
+ * @returns Validador que devuelve `edadMinima`, `fechaInvalida` o `null`.
+ */
 export function edadMinima(minima: number): ValidatorFn {
   return (control) => {
     if (!control.value) return null;
@@ -44,13 +80,22 @@ export function edadMinima(minima: number): ValidatorFn {
   };
 }
 
-// Validador de grupo: compara dos campos del mismo FormGroup
+/**
+ * Validador de grupo que compara dos campos del mismo `FormGroup` (por ejemplo, las dos contraseñas).
+ * @param campo Nombre del primer campo.
+ * @param repetir Nombre del campo que debe ser igual.
+ * @returns Validador que devuelve `{ clavesDistintas: true }` si no coinciden.
+ */
 export function camposIguales(campo: string, repetir: string): ValidatorFn {
   return (grupo: AbstractControl) =>
     grupo.get(campo)?.value === grupo.get(repetir)?.value ? null : { clavesDistintas: true };
 }
 
-// Texto del primer error del campo, para mostrarlo bajo el input
+/**
+ * Traduce el primer error del campo a un mensaje en español para mostrarlo bajo el input.
+ * @param control Campo del formulario.
+ * @returns Mensaje de error, o texto vacío si el campo es válido.
+ */
 export function mensajeError(control: AbstractControl | null): string {
   const e = control?.errors;
   if (!e) return '';

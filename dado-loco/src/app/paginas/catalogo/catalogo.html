@@ -5,7 +5,14 @@
       <h1>Juegos de mesa</h1>
       <p>Cada título elegido y probado en nuestras mesas.</p>
     </div>
-    <p class="resultados" aria-live="polite">{{ productosFiltrados.length }} resultados</p>
+    <div class="d-flex flex-wrap align-items-center gap-2 gap-sm-3 mw-100">
+      <p class="resultados mb-0" aria-live="polite">{{ productosFiltrados.length }} resultados</p>
+      <!-- [(ngModel)]: el select y la variable "orden" del .ts se mantienen sincronizados -->
+      <label for="orden" class="visually-hidden">Ordenar por</label>
+      <select id="orden" class="form-select form-select-sm w-auto mw-100" [(ngModel)]="orden">
+        <option *ngFor="let o of opcionesOrden" [ngValue]="o.valor">{{ o.texto }}</option>
+      </select>
+    </div>
   </section>
 
   <div class="row g-4">
@@ -29,7 +36,7 @@
           </div>
         </fieldset>
 
-        <button type="button" class="enlace-flecha border-0 bg-transparent p-0 mt-4" (click)="filtros.reset()">Limpiar filtros</button>
+        <button type="button" class="enlace-flecha border-0 bg-transparent p-0 mt-4" (click)="limpiar()">Limpiar filtros</button>
       </form>
     </aside>
 

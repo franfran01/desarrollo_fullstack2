@@ -5,16 +5,25 @@ import { RouterLink } from '@angular/router';
 import { SesionService } from '../../servicios/sesion.service';
 import { camposIguales, correo, edadMinima, mensajeError, obligatorio, reglasClave } from '../../servicios/validadores';
 
-// Formulario reactivo: los campos y sus validaciones se definen aquí, no en el HTML
+/**
+ * @description
+ * Registro de usuarios con formulario reactivo. Los campos y sus validaciones se definen aquí:
+ * todos obligatorios salvo la dirección, correo con formato válido, contraseña con 4 reglas
+ * de seguridad, las dos contraseñas iguales y edad mínima de 13 años.
+ * Las cuentas nuevas se crean con rol `cliente`.
+ */
 @Component({
   selector: 'app-registro',
   imports: [NgIf, ReactiveFormsModule, RouterLink],
   templateUrl: './registro.html',
 })
 export class Registro {
+  /** Sesión: crea la cuenta. */
   private sesion = inject(SesionService);
+  /** Constructor de formularios reactivos. */
   private fb = inject(FormBuilder);
 
+  /** Formulario reactivo de registro con todas sus validaciones. */
   formulario = this.fb.nonNullable.group(
     {
       nombre: ['', obligatorio],
@@ -28,10 +37,16 @@ export class Registro {
     { validators: camposIguales('clave', 'repetir') }
   );
 
+  /** Mensaje general del formulario. */
   mensaje = '';
+  /** Color del mensaje (`success` o `danger`). */
   tipoMensaje = 'success';
 
-  // El error se muestra recién cuando el usuario pasó por el campo o intentó enviar
+  /**
+   * @description Mensaje de error de un campo. Se muestra recién cuando el usuario pasó por el campo o intentó enviar.
+   * @param campo Nombre del campo.
+   * @returns Texto del error, o vacío.
+   */
   error(campo: string): string {
     const control = this.formulario.get(campo);
     if (!control?.touched) return '';
@@ -41,6 +56,7 @@ export class Registro {
     return mensajeError(control);
   }
 
+  /** @description Valida el formulario y registra la cuenta si el usuario y el correo no existen. */
   enviar(): void {
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
@@ -70,6 +86,7 @@ export class Registro {
     this.tipoMensaje = 'success';
   }
 
+  /** @description Botón Limpiar: vacía el formulario y el mensaje. */
   limpiar(): void {
     this.formulario.reset();
     this.mensaje = '';
