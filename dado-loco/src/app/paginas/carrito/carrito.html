@@ -15,7 +15,7 @@
         <thead><tr><th></th><th>Juego</th><th>Precio</th><th>Cantidad</th><th>Subtotal</th><th></th></tr></thead>
         <tbody>
           <tr *ngFor="let l of lineas; trackBy: porId">
-            <td><img [src]="l.producto.imagen" alt="" class="miniatura"></td>
+            <td><span class="miniatura"><img [src]="l.producto.imagen" alt=""></span></td>
             <td><a [routerLink]="['/producto', l.producto.id]">{{ l.producto.nombre }}</a></td>
             <td>{{ tienda.precioFinal(l.producto) | peso }}</td>
             <td>

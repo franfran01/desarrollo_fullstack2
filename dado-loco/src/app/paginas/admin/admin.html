@@ -70,7 +70,7 @@
           <thead><tr><th></th><th>Juego</th><th>Categoría</th><th>Precio</th><th>Desc.</th><th>Stock</th><th>Acciones</th></tr></thead>
           <tbody>
             <tr *ngFor="let p of tienda.productos">
-              <td><img [src]="p.imagen" alt="" class="miniatura"></td>
+              <td><span class="miniatura"><img [src]="p.imagen" alt=""></span></td>
               <td>{{ p.nombre }}</td>
               <td>{{ nombreCategoria(p.categoria) }}</td>
               <td>{{ p.precio | peso }}</td>
