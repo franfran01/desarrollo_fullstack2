@@ -1,5 +1,7 @@
-import { Injectable } from '@angular/core';
-import { CATEGORIAS, ItemCarrito, Pedido, Producto, PRODUCTOS_INICIALES, Usuario } from '../datos/datos';
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable, tap } from 'rxjs';
+import { CATEGORIAS, Evento, ItemCarrito, Pedido, Producto, Usuario } from '../datos/datos';
 
 /**
  * @description Línea del carrito ya unida con los datos del juego, lista para mostrarse.
@@ -13,13 +15,15 @@ export interface LineaCarrito {
 
 /**
  * @description
- * Productos, carrito y pedidos de la tienda. Los datos viven en variables del
- * servicio (en memoria): se comparten entre todas las páginas y vuelven a los
- * datos iniciales al recargar el navegador.
+ * Productos, carrito y pedidos de la tienda. El catálogo se carga desde
+ * `public/datos/productos.json` con HttpClient al iniciar la app (ver `app.config.ts`).
+ * Después todo vive en memoria: se comparte entre las páginas y vuelve al JSON al recargar.
  *
  * @usageNotes
  * ```ts
  * tienda = inject(TiendaService);
+ *
+ * this.tienda.eventos().subscribe((lista) => (this.eventos = lista));
  *
  * this.tienda.agregarAlCarrito('catan', 2);   // devuelve las unidades agregadas
  * const lineas = this.tienda.detalleCarrito();
@@ -28,14 +32,35 @@ export interface LineaCarrito {
  */
 @Injectable({ providedIn: 'root' })
 export class TiendaService {
-  /** Catálogo actual (copia de {@link PRODUCTOS_INICIALES} que el administrador puede modificar). */
-  productos: Producto[] = structuredClone(PRODUCTOS_INICIALES);
+  /** Cliente HTTP con el que se leen los archivos JSON. */
+  private http = inject(HttpClient);
+
+  /** Catálogo actual: lo que trajo {@link cargarProductos}, con los cambios del administrador. */
+  productos: Producto[] = [];
 
   /** Juegos y cantidades que el visitante o cliente agregó al carrito. */
   carrito: ItemCarrito[] = [];
 
   /** Compras confirmadas de todos los clientes. */
   pedidos: Pedido[] = [];
+
+  /* ---------- Datos desde JSON ---------- */
+
+  /**
+   * @description Lee el catálogo desde `datos/productos.json` y lo guarda en {@link productos}.
+   * @returns Observable con la lista de juegos.
+   */
+  cargarProductos(): Observable<Producto[]> {
+    return this.http.get<Producto[]>('datos/productos.json').pipe(tap((lista) => (this.productos = lista)));
+  }
+
+  /**
+   * @description Lee los próximos eventos de la tienda desde `datos/eventos.json`.
+   * @returns Observable con la lista de eventos.
+   */
+  eventos(): Observable<Evento[]> {
+    return this.http.get<Evento[]>('datos/eventos.json');
+  }
 
   /* ---------- Productos ---------- */
 

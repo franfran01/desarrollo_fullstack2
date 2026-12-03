@@ -1,0 +1,34 @@
+<main class="container-xl py-4 py-lg-5">
+  <section class="cabecera-categoria">
+    <h1>Eventos</h1>
+    <p>Torneos, noches de juego y talleres en la tienda. Inscríbete en el mesón.</p>
+  </section>
+
+  <p class="text-center" *ngIf="cargando">Cargando eventos…</p>
+  <p class="text-center" *ngIf="error" role="alert">{{ error }}</p>
+
+  <ng-container *ngIf="!cargando && !error">
+    <div class="table-responsive tabla-tienda" *ngIf="eventos.length; else sinEventos">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr><th>Fecha</th><th>Hora</th><th>Evento</th><th>Juego</th><th>Cupos</th><th>Valor</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let e of eventos">
+            <!-- T12:00 evita que la zona horaria corra la fecha un día -->
+            <td>{{ e.fecha + 'T12:00' | date: 'dd-MM-yyyy' }}</td>
+            <td>{{ e.hora }}</td>
+            <td><strong>{{ e.nombre }}</strong></td>
+            <td>{{ e.juego }}</td>
+            <td>{{ e.cupos > 0 ? e.cupos : 'Lleno' }}</td>
+            <td>{{ e.valor ? (e.valor | peso) : 'Gratis' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </ng-container>
+
+  <ng-template #sinEventos>
+    <p class="text-center">Por ahora no hay eventos programados.</p>
+  </ng-template>
+</main>

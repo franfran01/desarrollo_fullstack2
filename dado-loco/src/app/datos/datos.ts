@@ -1,6 +1,6 @@
 /**
- * Datos estáticos de la tienda Dado Loco. Son los mismos datos de la semana 3,
- * ahora como variables de TypeScript con su tipo. Los servicios parten desde aquí.
+ * Tipos y datos fijos de la tienda Dado Loco. Desde la semana 7 los productos y los
+ * eventos viven en archivos JSON (`public/datos/`) y {@link TiendaService} los carga con HttpClient.
  */
 
 /**
@@ -92,6 +92,26 @@ export interface Pedido {
   total: number;
 }
 
+/**
+ * Evento de la tienda (torneo, noche de juegos o taller). Se carga desde `public/datos/eventos.json`.
+ */
+export interface Evento {
+  /** Identificador único del evento. */
+  id: number;
+  /** Nombre del evento. */
+  nombre: string;
+  /** Fecha en formato `AAAA-MM-DD`. */
+  fecha: string;
+  /** Hora de inicio, por ejemplo `19:00`. */
+  hora: string;
+  /** Juego principal del evento. */
+  juego: string;
+  /** Cupos disponibles. Con 0 el evento aparece como lleno. */
+  cupos: number;
+  /** Valor de la inscripción en pesos; 0 si es gratis. */
+  valor: number;
+}
+
 /** Las cuatro categorías de la tienda, en el orden en que aparecen en el menú. */
 export const CATEGORIAS: Categoria[] = [
   { id: 'estrategia', nombre: 'Estrategia', emoji: '♟️', descripcion: 'Planifica, negocia y conquista. Juegos para mentes tácticas.', imagen: 'img/cat-estrategia.svg' },
@@ -102,25 +122,6 @@ export const CATEGORIAS: Categoria[] = [
 
 /** Medios de pago que se pueden elegir en el carrito (el pago es simulado). */
 export const MEDIOS_PAGO: string[] = ['Tarjeta de débito', 'Tarjeta de crédito', 'Transferencia'];
-
-/**
- * Catálogo inicial. {@link TiendaService} trabaja sobre una copia,
- * así que al recargar la página el catálogo vuelve a estos datos.
- */
-export const PRODUCTOS_INICIALES: Producto[] = [
-  { id: 'catan', nombre: 'Catan', categoria: 'estrategia', precio: 39990, descuento: 10, stock: 8, imagen: 'img/catan.webp', descripcion: 'Coloniza una isla, comercia recursos y construye caminos y ciudades. De 3 a 4 jugadores.' },
-  { id: 'carcassonne', nombre: 'Carcassonne', categoria: 'estrategia', precio: 29990, descuento: 0, stock: 5, imagen: 'img/carcassonne.webp', descripcion: 'Arma el paisaje medieval loseta a loseta y coloca a tus seguidores en ciudades y caminos.' },
-  { id: 'ticket-to-ride', nombre: '¡Aventureros al Tren!', categoria: 'estrategia', precio: 44990, descuento: 15, stock: 2, imagen: 'img/ticket-to-ride.webp', descripcion: 'Conecta ciudades con rutas de tren y completa tus billetes de destino antes que el resto.' },
-  { id: 'dixit', nombre: 'Dixit', categoria: 'familiares', precio: 32990, descuento: 0, stock: 6, imagen: 'img/dixit.webp', descripcion: 'Usa tu imaginación para describir cartas ilustradas y adivina la carta de los demás.' },
-  { id: 'pictionary', nombre: 'Pictionary', categoria: 'familiares', precio: 24990, descuento: 20, stock: 10, imagen: 'img/pictionary.webp', descripcion: 'Dibuja contra el reloj y haz que tu equipo adivine la palabra secreta.' },
-  { id: 'monopoly', nombre: 'Monopoly', categoria: 'familiares', precio: 27990, descuento: 0, stock: 4, imagen: 'img/monopoly.webp', descripcion: 'Compra propiedades, construye hoteles y lleva a la quiebra a tus rivales.' },
-  { id: 'uno', nombre: 'UNO', categoria: 'cartas', precio: 6990, descuento: 0, stock: 25, imagen: 'img/uno.webp', descripcion: 'El clásico de colores y números: deshazte de todas tus cartas y no olvides gritar ¡UNO!' },
-  { id: 'exploding-kittens', nombre: 'Exploding Kittens', categoria: 'cartas', precio: 19990, descuento: 10, stock: 7, imagen: 'img/exploding-kittens.webp', descripcion: 'Ruleta rusa con gatitos: evita robar el gatito explosivo o quedas fuera.' },
-  { id: 'dobble', nombre: 'Dobble', categoria: 'cartas', precio: 15990, descuento: 0, stock: 12, imagen: 'img/dobble.webp', descripcion: 'Encuentra el único símbolo en común entre dos cartas antes que nadie.' },
-  { id: 'pandemic', nombre: 'Pandemic', categoria: 'cooperativos', precio: 42990, descuento: 10, stock: 3, imagen: 'img/pandemic.webp', descripcion: 'Viaja por el mundo como equipo de especialistas para curar cuatro enfermedades.' },
-  { id: 'hanabi', nombre: 'Hanabi', categoria: 'cooperativos', precio: 12990, descuento: 0, stock: 0, imagen: 'img/hanabi.webp', descripcion: 'Arma el espectáculo de fuegos artificiales perfecto viendo las cartas de todos menos las tuyas.' },
-  { id: 'isla-prohibida', nombre: 'La Isla Prohibida', categoria: 'cooperativos', precio: 21990, descuento: 15, stock: 9, imagen: 'img/isla-prohibida.webp', descripcion: 'Recupera los cuatro tesoros sagrados antes de que la isla se hunda bajo el mar.' },
-];
 
 /**
  * Cuentas de prueba, una por rol. Las contraseñas van en texto plano solo para la demo;

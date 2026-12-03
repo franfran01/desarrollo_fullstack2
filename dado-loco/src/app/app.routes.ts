@@ -5,6 +5,7 @@ import { Catalogo } from './paginas/catalogo/catalogo';
 import { Categoria } from './paginas/categoria/categoria';
 import { CompraExitosa } from './paginas/compra-exitosa/compra-exitosa';
 import { Historial } from './paginas/historial/historial';
+import { Eventos } from './paginas/eventos/eventos';
 import { Inicio } from './paginas/inicio/inicio';
 import { Login } from './paginas/login/login';
 import { Perfil } from './paginas/perfil/perfil';
@@ -23,6 +24,7 @@ export const routes: Routes = [
   { path: 'catalogo', component: Catalogo, title: 'Catálogo | Dado Loco' },
   { path: 'categoria/:nombre', component: Categoria },   // reemplaza estrategia, familiares, cartas y cooperativos.html
   { path: 'producto/:id', component: Producto },          // reemplaza producto.html?id=...
+  { path: 'eventos', component: Eventos, title: 'Eventos | Dado Loco' },
   { path: 'carrito', component: Carrito, title: 'Carrito | Dado Loco' },
   { path: 'compra-exitosa', component: CompraExitosa, title: 'Compra realizada | Dado Loco' },
   { path: 'login', component: Login, title: 'Iniciar sesión | Dado Loco' },

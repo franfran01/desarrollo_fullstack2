@@ -34,6 +34,7 @@ import { CATEGORIAS } from '../../datos/datos';
             <ul>
               <li><a routerLink="/" fragment="tienda">La tienda</a></li>
               <li><a routerLink="/" fragment="tienda">Horarios</a></li>
+              <li><a routerLink="/eventos">Eventos</a></li>
               <li><a routerLink="/registro">El club</a></li>
             </ul>
           </div>

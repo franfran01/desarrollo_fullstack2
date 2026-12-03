@@ -1,14 +1,39 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { CUENTAS_DEMO } from '../datos/datos';
+import productosJson from '../../../public/datos/productos.json';
+import { CUENTAS_DEMO, Producto } from '../datos/datos';
 import { TiendaService } from './tienda.service';
 
 describe('TiendaService', () => {
   let tienda: TiendaService;
+  let http: HttpTestingController;
   const cliente = CUENTAS_DEMO[1];
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     tienda = TestBed.inject(TiendaService);
+    http = TestBed.inject(HttpTestingController);
+
+    // Simula la respuesta de productos.json (copia, para que cada prueba parta igual)
+    tienda.cargarProductos().subscribe();
+    http.expectOne('datos/productos.json').flush(structuredClone(productosJson) as Producto[]);
+  });
+
+  afterEach(() => http.verify());
+
+  it('carga el catálogo desde productos.json', () => {
+    expect(tienda.productos.length).toBe(12);
+    expect(tienda.buscarProducto('catan')?.nombre).toBe('Catan');
+  });
+
+  it('entrega los eventos que lee de eventos.json', () => {
+    let recibidos = 0;
+    tienda.eventos().subscribe((lista) => (recibidos = lista.length));
+    const req = http.expectOne('datos/eventos.json');
+    expect(req.request.method).toBe('GET');
+    req.flush([{ id: 1, nombre: 'Torneo', fecha: '2026-12-12', hora: '16:00', juego: 'Catan', cupos: 8, valor: 5000 }]);
+    expect(recibidos).toBe(1);
   });
 
   it('calcula el precio con descuento redondeado a la decena', () => {
