@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import productosJson from '../../../../public/datos/productos.json';
+import db from '../../../../api/db.json';
 import { Producto } from '../../datos/datos';
 import { TiendaService } from '../../servicios/tienda.service';
 import { Catalogo } from './catalogo';
@@ -20,7 +20,7 @@ describe('Catálogo', () => {
     }).compileComponents();
 
     // En la app el catálogo llega de productos.json al iniciar; aquí se carga directo
-    TestBed.inject(TiendaService).productos = structuredClone(productosJson) as Producto[];
+    TestBed.inject(TiendaService).productos = structuredClone(db.productos) as Producto[];
     fixture = TestBed.createComponent(Catalogo);
     pagina = fixture.nativeElement;
     fixture.detectChanges();

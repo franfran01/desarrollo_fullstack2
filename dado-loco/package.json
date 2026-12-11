@@ -4,6 +4,8 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "api": "node server.js",
+    "test:api": "node --test server.test.js",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",

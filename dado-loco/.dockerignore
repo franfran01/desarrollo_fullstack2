@@ -1,0 +1,10 @@
+node_modules
+dist
+.angular
+documentation
+coverage
+.git
+.vscode
+*.zip
+Dockerfile
+.dockerignore

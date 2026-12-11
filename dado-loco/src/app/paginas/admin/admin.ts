@@ -46,6 +46,10 @@ export class Admin {
   });
   /** Mensaje de confirmación después de guardar. */
   mensaje = '';
+  /** Mensaje si la API rechazó o no respondió. */
+  errorApi = '';
+  /** `true` mientras se espera la respuesta de la API (desactiva el botón). */
+  guardando = false;
 
   /**
    * @description Mensaje de error de un campo, solo si el usuario ya pasó por él.
@@ -130,9 +134,19 @@ export class Admin {
       stock: Number(valores.stock),
     };
     const editando = Boolean(this.idEditando);
-    this.tienda.guardarProducto(datos, this.idEditando || undefined);
-    this.limpiar();
-    this.mensaje = editando ? `Se guardaron los cambios de ${datos.nombre}.` : `${datos.nombre} se agregó al catálogo.`;
+    this.guardando = true;
+    this.errorApi = '';
+    this.tienda.guardarProducto(datos, this.idEditando || undefined).subscribe({
+      next: () => {
+        this.guardando = false;
+        this.limpiar();
+        this.mensaje = editando ? `Se guardaron los cambios de ${datos.nombre}.` : `${datos.nombre} se agregó al catálogo.`;
+      },
+      error: () => {
+        this.guardando = false;
+        this.errorApi = 'No se pudo guardar en el servidor. Intenta de nuevo.';
+      },
+    });
   }
 
   /**
@@ -141,8 +155,11 @@ export class Admin {
    */
   eliminar(p: Producto): void {
     if (!confirm(`¿Eliminar "${p.nombre}" del catálogo?`)) return;
-    this.tienda.eliminarProducto(p.id);
-    if (this.idEditando === p.id) this.limpiar();
+    this.errorApi = '';
+    this.tienda.eliminarProducto(p.id).subscribe({
+      next: () => { if (this.idEditando === p.id) this.limpiar(); },
+      error: () => (this.errorApi = `No se pudo eliminar ${p.nombre} en el servidor.`),
+    });
   }
 
   /* ---------- Usuarios ---------- */

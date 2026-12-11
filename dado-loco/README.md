@@ -16,11 +16,17 @@ Necesitas Node.js y Angular CLI (`npm install -g @angular/cli`). Desde esta carp
 npm install
 ```
 
+En dos terminales, primero la API REST y luego Angular:
+
+```bash
+npm run api
+```
+
 ```bash
 ng serve
 ```
 
-Luego abre <http://localhost:4200/>. La carpeta `node_modules` no se sube a Git ni va en el ZIP: `npm install` la vuelve a crear.
+Luego abre <http://localhost:4200/>. `ng serve` envía las llamadas a `/api` hacia la API (puerto 3000) con `proxy.conf.json`. La carpeta `node_modules` no se sube a Git ni va en el ZIP: `npm install` la vuelve a crear.
 
 ### Cuentas de prueba
 
@@ -29,7 +35,37 @@ Luego abre <http://localhost:4200/>. La carpeta `node_modules` no se sube a Git 
 | Cliente | `cliente` | `Cliente123` | Comprar, ver sus compras y editar su perfil |
 | Administrador | `admin` | `Admin123` | Gestionar productos, inventario y usuarios, y ver todas las ventas |
 
-Los datos (productos, usuarios, carrito y pedidos) son **estáticos**: viven en variables de TypeScript y se comparten entre páginas mientras la app está abierta. Al recargar el navegador vuelven a los datos iniciales.
+Los **productos y eventos** vienen de la API REST (`api/db.json`) y los cambios del administrador se guardan en ese archivo. Usuarios, carrito y pedidos siguen en memoria: al recargar el navegador vuelven a los datos iniciales.
+
+## API REST (semana 8)
+
+`server.js` es el backend: Node puro, sin dependencias. Expone `api/db.json` como API REST y, en el mismo puerto, sirve la app compilada (`dist/`).
+
+| Método | Ruta | Uso en la app |
+|---|---|---|
+| GET | `/api/productos`, `/api/productos/:id` | Carga del catálogo al iniciar (`TiendaService.cargarProductos`) |
+| POST | `/api/productos` | Agregar juego en `/admin` (`guardarProducto` sin id) |
+| PUT | `/api/productos/:id` | Modificar juego en `/admin` (`guardarProducto` con id) |
+| DELETE | `/api/productos/:id` | Eliminar juego en `/admin` (`eliminarProducto`) |
+| GET | `/api/eventos` | Página `/eventos` |
+
+Prueba de la API: `npm run test:api`.
+
+## Docker
+
+El `Dockerfile` tiene dos etapas: la primera instala dependencias y compila con `ng build`, y la segunda deja solo `server.js`, `api/` y la carpeta compilada, sobre `node:22-alpine`. `.dockerignore` deja fuera `node_modules`, `dist` y otros archivos que no se necesitan.
+
+Con Docker Desktop abierto:
+
+```bash
+docker build -t dadoloco .
+```
+
+```bash
+docker run -p 80:80 dadoloco
+```
+
+Luego abre <http://localhost/>. Para la nube sirve cualquier servicio que construya desde el `Dockerfile` del repositorio. El servidor usa el puerto de la variable `PORT` si existe.
 
 ## De HTML a componentes
 
@@ -117,7 +153,7 @@ Usa **Jasmine** (para escribir las pruebas) y **Karma** (las ejecuta en Chrome).
 ng test --watch=false --browsers=ChromeHeadless
 ```
 
-Son **24 pruebas en 7 archivos**:
+Son **30 pruebas en 7 archivos** (más la de la API con `npm run test:api`):
 
 | Archivo | Qué prueba |
 |---|---|
@@ -125,7 +161,7 @@ Son **24 pruebas en 7 archivos**:
 | `paginas/registro/registro.spec.ts` | Formulario vacío inválido y dirección opcional; contraseñas distintas; largo, número y mayúscula de la contraseña; formato del correo; menos de 13 años; enviar un formulario inválido marca los errores y no registra; registro exitoso y botón Limpiar |
 | `paginas/login/login.spec.ts` | Datos incorrectos muestran error y no inician sesión; el administrador va a `/admin` y el cliente a `/catalogo`; vuelve a la página que pidió sesión solo si es una ruta propia |
 | `paginas/catalogo/catalogo.spec.ts` | Muestra los 12 juegos con `*ngFor` y filtra por categoría; mensaje de `*ngIf` sin resultados; el select con `[(ngModel)]` reordena la lista |
-| `servicios/tienda.service.spec.ts` | Precio con descuento; el carrito no supera el stock; la compra guarda el pedido, descuenta stock y vacía el carrito; sin carrito no hay pedido |
+| `servicios/tienda.service.spec.ts` | Carga de productos y eventos con GET; agregar con POST, modificar con PUT y eliminar con DELETE; si la API falla el catálogo no cambia; precio con descuento; el carrito no supera el stock; la compra guarda el pedido, descuenta stock y vacía el carrito; sin carrito no hay pedido |
 | `servicios/sesion.guard.spec.ts` | Sin sesión envía al login; el cliente no entra a la administración; el administrador sí |
 | `servicios/validadores.spec.ts` | Cálculo de la edad antes y después del cumpleaños; un campo con solo espacios cuenta como vacío |
 
@@ -162,13 +198,13 @@ Ahí se ven los componentes, servicios, guards, pipes, interfaces, rutas y un re
 | Inicio de sesión, registro, recuperar contraseña y modificar perfil | `/login`, `/registro`, `/recuperar` y `/perfil` |
 | Páginas internas de la temática | Catálogo, categorías, detalle, carrito, compra exitosa (pago simulado), historial y administración (mantenedor de productos, inventario y usuarios) |
 | Pago simulado, sin WebPay | El carrito confirma y `/compra-exitosa` muestra el pedido; no se cobra nada |
-| 4 pruebas unitarias o más | 24 pruebas con Jasmine y Karma (ver "Pruebas unitarias") |
+| 4 pruebas unitarias o más | 30 pruebas con Jasmine y Karma (ver "Pruebas unitarias") |
 | Documentación con la librería solicitada | Compodoc, con JSDoc en todo el código (ver "Documentación") |
 | Trabajo en Git | Un commit por avance en el repositorio; tareas en Trello (`docs/tareas-trello.md`) |
 
 ## Entrega (ZIP)
 
-Comprime la carpeta `dado-loco` **sin** `node_modules`, `dist`, `.angular` ni `documentation`: se vuelven a crear con `npm install`, `ng build` y `npm run docs`.
+Comprime la carpeta `dado-loco` **sin** `node_modules`, `dist`, `.angular` ni `documentation`: se vuelven a crear con `npm install`, `ng build` y `npm run docs`. Incluye `server.js`, `api/`, `Dockerfile` y `.dockerignore`.
 
 ## Tecnologías
 

@@ -1,6 +1,6 @@
 /**
  * Tipos y datos fijos de la tienda Dado Loco. Desde la semana 7 los productos y los
- * eventos viven en archivos JSON (`public/datos/`) y {@link TiendaService} los carga con HttpClient.
+ * eventos viven en `api/db.json`, que sirve `server.js` como API REST; {@link TiendaService} los consume con HttpClient.
  */
 
 /**
@@ -93,7 +93,7 @@ export interface Pedido {
 }
 
 /**
- * Evento de la tienda (torneo, noche de juegos o taller). Se carga desde `public/datos/eventos.json`.
+ * Evento de la tienda (torneo, noche de juegos o taller). Se carga desde la API (`GET api/eventos`).
  */
 export interface Evento {
   /** Identificador único del evento. */

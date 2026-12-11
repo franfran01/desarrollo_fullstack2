@@ -15,9 +15,9 @@ export interface LineaCarrito {
 
 /**
  * @description
- * Productos, carrito y pedidos de la tienda. El catálogo se carga desde
- * `public/datos/productos.json` con HttpClient al iniciar la app (ver `app.config.ts`).
- * Después todo vive en memoria: se comparte entre las páginas y vuelve al JSON al recargar.
+ * Productos, carrito y pedidos de la tienda. El catálogo y los eventos vienen de la API REST
+ * de `server.js` (archivo `api/db.json`): se leen con GET y el administrador agrega (POST),
+ * modifica (PUT) y elimina (DELETE) juegos. El carrito y los pedidos viven en memoria.
  *
  * @usageNotes
  * ```ts
@@ -32,7 +32,10 @@ export interface LineaCarrito {
  */
 @Injectable({ providedIn: 'root' })
 export class TiendaService {
-  /** Cliente HTTP con el que se leen los archivos JSON. */
+  /** Ruta base de la API REST (en desarrollo, `proxy.conf.json` la envía a `node server.js`). */
+  static readonly API = 'api';
+
+  /** Cliente HTTP con el que se consume la API REST. */
   private http = inject(HttpClient);
 
   /** Catálogo actual: lo que trajo {@link cargarProductos}, con los cambios del administrador. */
@@ -44,22 +47,22 @@ export class TiendaService {
   /** Compras confirmadas de todos los clientes. */
   pedidos: Pedido[] = [];
 
-  /* ---------- Datos desde JSON ---------- */
+  /* ---------- Datos desde la API REST ---------- */
 
   /**
-   * @description Lee el catálogo desde `datos/productos.json` y lo guarda en {@link productos}.
+   * @description GET `api/productos`: lee el catálogo y lo guarda en {@link productos}.
    * @returns Observable con la lista de juegos.
    */
   cargarProductos(): Observable<Producto[]> {
-    return this.http.get<Producto[]>('datos/productos.json').pipe(tap((lista) => (this.productos = lista)));
+    return this.http.get<Producto[]>(`${TiendaService.API}/productos`).pipe(tap((lista) => (this.productos = lista)));
   }
 
   /**
-   * @description Lee los próximos eventos de la tienda desde `datos/eventos.json`.
+   * @description GET `api/eventos`: lee los próximos eventos de la tienda.
    * @returns Observable con la lista de eventos.
    */
   eventos(): Observable<Evento[]> {
-    return this.http.get<Evento[]>('datos/eventos.json');
+    return this.http.get<Evento[]>(`${TiendaService.API}/eventos`);
   }
 
   /* ---------- Productos ---------- */
@@ -106,23 +109,33 @@ export class TiendaService {
   }
 
   /**
-   * @description Agrega un juego nuevo (con la imagen de su categoría) o modifica uno existente.
+   * @description Agrega un juego nuevo con POST (con la imagen de su categoría) o modifica uno existente con PUT.
+   * El catálogo en memoria se actualiza cuando la API confirma.
    * @param datos Datos del formulario de administración.
    * @param id Id del juego que se edita; sin id se agrega uno nuevo.
+   * @returns Observable con el juego tal como quedó guardado.
    */
-  guardarProducto(datos: Omit<Producto, 'id' | 'imagen'>, id?: string): void {
+  guardarProducto(datos: Omit<Producto, 'id' | 'imagen'>, id?: string): Observable<Producto> {
     const existente = id ? this.buscarProducto(id) : undefined;
-    if (existente) Object.assign(existente, datos);
-    else this.productos.push({ id: this.crearId(datos.nombre), imagen: `img/cat-${datos.categoria}.svg`, ...datos });
+    if (existente) {
+      return this.http.put<Producto>(`${TiendaService.API}/productos/${existente.id}`, { ...existente, ...datos })
+        .pipe(tap((guardado) => Object.assign(existente, guardado)));
+    }
+    const nuevo: Producto = { id: this.crearId(datos.nombre), imagen: `img/cat-${datos.categoria}.svg`, ...datos };
+    return this.http.post<Producto>(`${TiendaService.API}/productos`, nuevo)
+      .pipe(tap((guardado) => this.productos.push(guardado)));
   }
 
   /**
-   * @description Quita un juego del catálogo y también del carrito.
+   * @description DELETE: quita un juego del catálogo y también del carrito, cuando la API confirma.
    * @param id Id del juego.
+   * @returns Observable que completa al eliminarse.
    */
-  eliminarProducto(id: string): void {
-    this.productos = this.productos.filter((p) => p.id !== id);
-    this.quitarDelCarrito(id);
+  eliminarProducto(id: string): Observable<unknown> {
+    return this.http.delete(`${TiendaService.API}/productos/${id}`).pipe(tap(() => {
+      this.productos = this.productos.filter((p) => p.id !== id);
+      this.quitarDelCarrito(id);
+    }));
   }
 
   /* ---------- Carrito ---------- */
