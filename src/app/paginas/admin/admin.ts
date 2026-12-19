@@ -48,6 +48,8 @@ export class Admin {
   mensaje = '';
   /** Mensaje si la API rechazó o no respondió. */
   errorApi = '';
+  /** Mensaje si la API no pudo cambiar el rol o eliminar una cuenta. */
+  errorUsuarios = '';
   /** `true` mientras se espera la respuesta de la API (desactiva el botón). */
   guardando = false;
 
@@ -174,19 +176,30 @@ export class Admin {
   }
 
   /**
-   * @description Evento `(change)` del select de rol: cambia el rol directamente en los datos del usuario.
+   * @description Evento `(change)` del select de rol: guarda el rol nuevo en la API (PUT). Si falla, el select vuelve al rol anterior.
    * @param u Usuario de la fila.
    * @param evento Evento del select.
    */
   cambiarRol(u: Usuario, evento: Event): void {
-    u.rol = (evento.target as HTMLSelectElement).value as Usuario['rol'];
+    const select = evento.target as HTMLSelectElement;
+    this.errorUsuarios = '';
+    this.sesion.actualizarUsuario(u.usuario, { rol: select.value as Usuario['rol'] }).subscribe({
+      error: () => {
+        select.value = u.rol; // vuelve al rol que tenía
+        this.errorUsuarios = `No se pudo cambiar el rol de ${u.usuario} en el servidor.`;
+      },
+    });
   }
 
   /**
-   * @description Elimina una cuenta, previa confirmación.
+   * @description Elimina una cuenta en la API (DELETE), previa confirmación.
    * @param u Usuario que se elimina.
    */
   eliminarUsuario(u: Usuario): void {
-    if (confirm(`¿Eliminar la cuenta "${u.usuario}"?`)) this.sesion.eliminarUsuario(u.usuario);
+    if (!confirm(`¿Eliminar la cuenta "${u.usuario}"?`)) return;
+    this.errorUsuarios = '';
+    this.sesion.eliminarUsuario(u.usuario).subscribe({
+      error: () => (this.errorUsuarios = `No se pudo eliminar la cuenta ${u.usuario} en el servidor.`),
+    });
   }
 }

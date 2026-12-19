@@ -89,6 +89,7 @@
   </div>
 
   <h2 class="titulo-seccion mt-5">Usuarios</h2>
+  <div class="alert alert-danger" role="alert" *ngIf="errorUsuarios">{{ errorUsuarios }}</div>
   <div class="table-responsive tabla-tienda">
     <table class="table align-middle mb-0">
       <thead><tr><th>Usuario</th><th>Nombre</th><th>Correo</th><th>Rol</th><th>Acciones</th></tr></thead>

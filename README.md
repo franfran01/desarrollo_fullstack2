@@ -7,6 +7,8 @@ Es el mismo sitio de la semana 3 (HTML, CSS y Bootstrap), pasado a **Angular 20*
 - **Semana 4** (actividad formativa 3): *Integrando un framework a nuestro FrontEnd*.
 - **Semana 5** (actividad formativa 4): *Implementando pruebas unitarias*: formularios reactivos, validaciones, eventos y pruebas con Jasmine y Karma.
 - **Semana 6** (actividad sumativa 2): *Aplicando calidad a nuestro desarrollo FrontEnd*: documentación con Compodoc, más pruebas unitarias y `ngModel`.
+- **Semanas 7 y 8**: consumo de JSON con HttpClient y API REST con GET, POST, PUT y DELETE.
+- **Semana 9** (Evaluación Final Transversal): usuarios y pedidos también pasan a la API, la sesión se mantiene al recargar y queda todo listo para la entrega (ver "Examen final").
 
 ## Cómo ejecutarlo
 
@@ -35,11 +37,19 @@ Luego abre <http://localhost:4200/>. `ng serve` envía las llamadas a `/api` hac
 | Cliente | `cliente` | `Cliente123` | Comprar, ver sus compras y editar su perfil |
 | Administrador | `admin` | `Admin123` | Gestionar productos, inventario y usuarios, y ver todas las ventas |
 
-Los **productos y eventos** vienen de la API REST (`api/db.json`) y los cambios del administrador se guardan en ese archivo. Usuarios, carrito y pedidos siguen en memoria: al recargar el navegador vuelven a los datos iniciales.
+Los **productos, eventos, usuarios y pedidos** vienen de la API REST (`api/db.json`) y todos los cambios (registro, perfil, compras, stock y administración) se guardan en ese archivo. Solo el carrito vive en memoria. La sesión se recuerda en `sessionStorage`: sigue al recargar la página y se cierra al cerrar la pestaña.
 
-## API REST (semana 8)
+Para volver a los datos iniciales (por ejemplo, antes de grabar el video o de armar el ZIP), con la API detenida:
 
-`server.js` es el backend: Node puro, sin dependencias. Expone `api/db.json` como API REST y, en el mismo puerto, sirve la app compilada (`dist/`).
+```bash
+npm run reset:api
+```
+
+Copia `api/db.inicial.json` sobre `api/db.json`. Las pruebas unitarias usan `db.inicial.json`, así que no fallan aunque `db.json` haya cambiado.
+
+## API REST (semanas 8 y 9)
+
+`server.js` es el backend: Node puro, sin dependencias. Expone cada colección de `api/db.json` como API REST y, en el mismo puerto, sirve la app compilada (`dist/`).
 
 | Método | Ruta | Uso en la app |
 |---|---|---|
@@ -48,6 +58,12 @@ Los **productos y eventos** vienen de la API REST (`api/db.json`) y los cambios 
 | PUT | `/api/productos/:id` | Modificar juego en `/admin` (`guardarProducto` con id) |
 | DELETE | `/api/productos/:id` | Eliminar juego en `/admin` (`eliminarProducto`) |
 | GET | `/api/eventos` | Página `/eventos` |
+| GET | `/api/usuarios` | Carga de las cuentas al iniciar, para el login (`SesionService.cargarUsuarios`) |
+| POST | `/api/usuarios` | Registro en `/registro` (`registrar`) |
+| PUT | `/api/usuarios/:id` | Modificar perfil en `/perfil` y cambiar el rol en `/admin` (`actualizarUsuario`) |
+| DELETE | `/api/usuarios/:id` | Eliminar una cuenta en `/admin` (`eliminarUsuario`) |
+| GET | `/api/pedidos` | Historial `/historial` y total vendido en `/admin` (`TiendaService.cargarPedidos`) |
+| POST | `/api/pedidos` | Compra simulada en `/carrito` (`confirmarCompra`); después descuenta el stock con PUT `/api/productos/:id` |
 
 Prueba de la API: `npm run test:api`.
 
@@ -65,7 +81,7 @@ docker build -t dadoloco .
 docker run -p 80:80 dadoloco
 ```
 
-Luego abre <http://localhost/>. Para la nube sirve cualquier servicio que construya desde el `Dockerfile` del repositorio. El servidor usa el puerto de la variable `PORT` si existe.
+Luego abre <http://localhost/>. El servidor usa el puerto de la variable `PORT` si existe. El examen no pide desplegar en la nube, así que Docker es opcional.
 
 ## De HTML a componentes
 
@@ -97,16 +113,19 @@ src/
 └── app/
     ├── app.ts / app.html      Menú + <router-outlet> + pie
     ├── app.routes.ts          Rutas de todas las páginas
-    ├── datos/datos.ts         Datos estáticos: categorías, juegos y cuentas de prueba
+    ├── datos/datos.ts         Interfaces y datos fijos: categorías y medios de pago
     ├── servicios/
-    │   ├── tienda.service.ts  Productos, carrito y pedidos
-    │   ├── sesion.service.ts  Usuarios, sesión y rol
+    │   ├── tienda.service.ts  Productos, eventos, carrito y pedidos (API REST)
+    │   ├── sesion.service.ts  Usuarios, sesión y rol (API REST)
     │   ├── sesion.guard.ts    Protege /perfil, /historial y /admin
     │   ├── validadores.ts     Validadores de los formularios reactivos
     │   └── peso.pipe.ts       Formato $39.990
     ├── componentes/           Encabezado, pie y tarjeta de producto
     └── paginas/               Una carpeta por página (ver tabla anterior)
 public/img/                    Imágenes de categorías y juegos
+api/db.json                    Datos de la API (productos, eventos, usuarios y pedidos)
+api/db.inicial.json            Copia limpia de los datos (npm run reset:api)
+server.js                      API REST sin dependencias
 ```
 
 ## Requisitos de la semana 4
@@ -153,7 +172,7 @@ Usa **Jasmine** (para escribir las pruebas) y **Karma** (las ejecuta en Chrome).
 ng test --watch=false --browsers=ChromeHeadless
 ```
 
-Son **30 pruebas en 7 archivos** (más la de la API con `npm run test:api`):
+Son **36 pruebas en 8 archivos** (más la de la API con `npm run test:api`):
 
 | Archivo | Qué prueba |
 |---|---|
@@ -161,7 +180,8 @@ Son **30 pruebas en 7 archivos** (más la de la API con `npm run test:api`):
 | `paginas/registro/registro.spec.ts` | Formulario vacío inválido y dirección opcional; contraseñas distintas; largo, número y mayúscula de la contraseña; formato del correo; menos de 13 años; enviar un formulario inválido marca los errores y no registra; registro exitoso y botón Limpiar |
 | `paginas/login/login.spec.ts` | Datos incorrectos muestran error y no inician sesión; el administrador va a `/admin` y el cliente a `/catalogo`; vuelve a la página que pidió sesión solo si es una ruta propia |
 | `paginas/catalogo/catalogo.spec.ts` | Muestra los 12 juegos con `*ngFor` y filtra por categoría; mensaje de `*ngIf` sin resultados; el select con `[(ngModel)]` reordena la lista |
-| `servicios/tienda.service.spec.ts` | Carga de productos y eventos con GET; agregar con POST, modificar con PUT y eliminar con DELETE; si la API falla el catálogo no cambia; precio con descuento; el carrito no supera el stock; la compra guarda el pedido, descuenta stock y vacía el carrito; sin carrito no hay pedido |
+| `servicios/tienda.service.spec.ts` | Carga de productos y eventos con GET; agregar con POST, modificar con PUT y eliminar con DELETE; si la API falla el catálogo no cambia; precio con descuento; el carrito no supera el stock; la compra guarda el pedido con POST y después descuenta el stock con PUT; sin carrito o con la API caída no hay pedido; el número de pedido sigue a los ya guardados |
+| `servicios/sesion.service.spec.ts` | Lee las cuentas con GET e inicia sesión con usuario o correo; la sesión sigue al recargar; no registra usuarios o correos repetidos; el perfil se guarda con PUT; el administrador elimina cuentas con DELETE |
 | `servicios/sesion.guard.spec.ts` | Sin sesión envía al login; el cliente no entra a la administración; el administrador sí |
 | `servicios/validadores.spec.ts` | Cálculo de la edad antes y después del cumpleaños; un campo con solo espacios cuenta como vacío |
 
@@ -198,13 +218,31 @@ Ahí se ven los componentes, servicios, guards, pipes, interfaces, rutas y un re
 | Inicio de sesión, registro, recuperar contraseña y modificar perfil | `/login`, `/registro`, `/recuperar` y `/perfil` |
 | Páginas internas de la temática | Catálogo, categorías, detalle, carrito, compra exitosa (pago simulado), historial y administración (mantenedor de productos, inventario y usuarios) |
 | Pago simulado, sin WebPay | El carrito confirma y `/compra-exitosa` muestra el pedido; no se cobra nada |
-| 4 pruebas unitarias o más | 30 pruebas con Jasmine y Karma (ver "Pruebas unitarias") |
+| 4 pruebas unitarias o más | Ver "Pruebas unitarias" |
 | Documentación con la librería solicitada | Compodoc, con JSDoc en todo el código (ver "Documentación") |
 | Trabajo en Git | Un commit por avance en el repositorio; tareas en Trello (`docs/tareas-trello.md`) |
 
+## Examen final (semana 9)
+
+Cómo cubre el proyecto cada criterio de la pauta de la Evaluación Final Transversal:
+
+| # | Criterio de la pauta | Dónde |
+|---|---|---|
+| 1 | Trabajo colaborativo y Git | Historial con un commit por semana en GitHub; tareas en Trello (`docs/tareas-trello.md`). El profesor indicó que no hace falta desplegar en la nube |
+| 2 | Front-end en 3 tamaños de pantalla | Grilla de 12 columnas de Bootstrap (`col-12`, `col-sm-*`, `col-md-*`, `col-lg-*`); probado en celular (375 px), tablet (768 px) y escritorio (1280 px) |
+| 3 | Todas las pantallas y formularios con validaciones en Angular | `/login`, `/registro`, `/recuperar`, `/perfil` y las páginas de la tienda; formularios reactivos con los validadores de `validadores.ts` |
+| 4 | Diseño con CSS | `src/styles.css`: nombre, logo, paleta oscura con dorado, imágenes propias y distribución en grilla |
+| 5 | Lógica de negocio con 2 roles y consumo de JSON | Cliente (compra, historial, perfil) y administrador (productos, inventario, usuarios y ventas), con `sesionGuard` y `adminGuard`. Todos los datos se leen y guardan en `api/db.json` con GET, POST, PUT y DELETE |
+| 6 | 6 pruebas unitarias con Jasmine y Karma | 36 pruebas en 8 archivos (ver "Pruebas unitarias") |
+| 7 | Documentación con librerías | Compodoc con JSDoc en todo el código: 100 % de cobertura (ver "Documentación") |
+
+El guion del video está en `docs/guion-video.md`.
+
 ## Entrega (ZIP)
 
-Comprime la carpeta `dado-loco` **sin** `node_modules`, `dist`, `.angular` ni `documentation`: se vuelven a crear con `npm install`, `ng build` y `npm run docs`. Incluye `server.js`, `api/`, `Dockerfile` y `.dockerignore`.
+Antes de comprimir, deja los datos limpios con `npm run reset:api`. Comprime la carpeta del proyecto **sin** `node_modules`, `dist`, `.angular` ni `documentation`: se vuelven a crear con `npm install`, `ng build` y `npm run docs`. Incluye `server.js`, `api/` (los JSON), `LIBRERIAS.txt` (librerías adicionales, documentación y backend consumido), `docs/`, `Dockerfile` y `.dockerignore`.
+
+En el AVA, junto al ZIP, comparte los links de Git, Trello y el video.
 
 ## Tecnologías
 

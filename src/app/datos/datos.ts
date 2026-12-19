@@ -1,6 +1,6 @@
 /**
- * Tipos y datos fijos de la tienda Dado Loco. Desde la semana 7 los productos y los
- * eventos viven en `api/db.json`, que sirve `server.js` como API REST; {@link TiendaService} los consume con HttpClient.
+ * Tipos y datos fijos de la tienda Dado Loco. Los productos, eventos, usuarios y pedidos viven en
+ * `api/db.json`, que sirve `server.js` como API REST; `TiendaService` y `SesionService` los consumen con HttpClient.
  */
 
 /**
@@ -46,13 +46,15 @@ export interface Producto {
  * y `admin` (gestiona productos, inventario y usuarios, y ve todas las ventas).
  */
 export interface Usuario {
+  /** Id del registro en la API (`api/usuarios/:id`); es igual al nombre de usuario. */
+  id: string;
   /** Nombre de usuario con el que se inicia sesión. No se puede cambiar. */
   usuario: string;
   /** Nombre completo. */
   nombre: string;
   /** Correo electrónico; también sirve para iniciar sesión. */
   correo: string;
-  /** Contraseña (en texto plano solo porque es una demo sin backend). */
+  /** Contraseña (en texto plano solo porque es una demo con un JSON como backend). */
   clave: string;
   /** Rol que define qué páginas y acciones puede usar. */
   rol: 'admin' | 'cliente';
@@ -76,12 +78,14 @@ export interface ItemCarrito {
  * Compra confirmada (simulada, sin cobro real).
  */
 export interface Pedido {
+  /** Id del registro en la API (`api/pedidos/:id`); es igual al número. */
+  id: number;
   /** Número correlativo del pedido, desde 1001. */
   numero: number;
   /** Usuario que hizo la compra. */
   usuario: string;
-  /** Fecha y hora de la compra. */
-  fecha: Date;
+  /** Fecha y hora de la compra, en formato ISO (ej. `2026-12-19T15:30:00.000Z`). */
+  fecha: string;
   /** Dirección de despacho indicada en el carrito. */
   direccion: string;
   /** Medio de pago elegido (ver {@link MEDIOS_PAGO}). */
@@ -122,12 +126,3 @@ export const CATEGORIAS: Categoria[] = [
 
 /** Medios de pago que se pueden elegir en el carrito (el pago es simulado). */
 export const MEDIOS_PAGO: string[] = ['Tarjeta de débito', 'Tarjeta de crédito', 'Transferencia'];
-
-/**
- * Cuentas de prueba, una por rol. Las contraseñas van en texto plano solo para la demo;
- * cuando exista un backend se deben reemplazar.
- */
-export const CUENTAS_DEMO: Usuario[] = [
-  { usuario: 'admin', nombre: 'Administradora Dado Loco', correo: 'admin@dadoloco.cl', clave: 'Admin123', rol: 'admin', direccion: '' },
-  { usuario: 'cliente', nombre: 'Camila Rojas', correo: 'cliente@dadoloco.cl', clave: 'Cliente123', rol: 'cliente', direccion: 'Av. Siempre Viva 742, Santiago' },
-];

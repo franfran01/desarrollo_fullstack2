@@ -1,5 +1,9 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import db from '../../../../api/db.inicial.json';
+import { Usuario } from '../../datos/datos';
 import { SesionService } from '../../servicios/sesion.service';
 import { Login } from './login';
 
@@ -16,6 +20,8 @@ describe('Login', () => {
       imports: [Login],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         // Ruta falsa para poder simular el parámetro ?volver=
         { provide: ActivatedRoute, useValue: { snapshot: { get queryParamMap() { return convertToParamMap(parametros); } } } },
       ],
@@ -24,6 +30,7 @@ describe('Login', () => {
     fixture = TestBed.createComponent(Login);
     componente = fixture.componentInstance;
     sesion = TestBed.inject(SesionService);
+    sesion.usuarios = structuredClone(db.usuarios) as Usuario[]; // como si ya hubiera respondido GET api/usuarios
     router = TestBed.inject(Router);
     spyOn(router, 'navigate').and.resolveTo(true);
     spyOn(router, 'navigateByUrl').and.resolveTo(true);

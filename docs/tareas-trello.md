@@ -1,4 +1,4 @@
-# Tablero Trello — Dado Loco (semanas 4, 5 y 6)
+# Tablero Trello — Dado Loco (semanas 4 a 9)
 
 Agrega estas tareas al tablero de las semanas anteriores, con las mismas 4 listas:
 
@@ -60,3 +60,29 @@ Mueve cada tarjeta a la lista que corresponda según tu avance real.
 | 35 | README | Requisitos de la semana 6, documentación y pruebas |
 | 36 | Grabar el video | Kaltura, siguiendo `Semana 06/guion-video.md` |
 | 37 | Entrega | ZIP sin `node_modules`, `dist`, `.angular` ni `documentation` + links de Git, Trello y video en el AVA |
+
+## Tareas de las semanas 7 y 8
+
+| # | Tarea | Descripción |
+|---|---|---|
+| 38 | Datos en JSON | Pasar productos y eventos a `api/db.json` |
+| 39 | Consumo con HttpClient | `provideHttpClient` y GET de productos y eventos en `TiendaService`; página `/eventos` |
+| 40 | API REST | `server.js` con GET, POST, PUT y DELETE sobre `api/db.json`, y `proxy.conf.json` para `ng serve` |
+| 41 | Mantenedor de productos | Agregar (POST), modificar (PUT) y eliminar (DELETE) juegos desde `/admin` |
+| 42 | Pruebas de la API | `HttpTestingController` en `tienda.service.spec.ts` y `server.test.js` (`npm run test:api`) |
+| 43 | Docker | `Dockerfile` de dos etapas y `.dockerignore` |
+
+## Tareas de la semana 9 (Evaluación Final Transversal)
+
+| # | Tarea | Descripción |
+|---|---|---|
+| 44 | Análisis del requerimiento | Leer instrucciones específicas y pauta del examen; confirmar con el profesor que no se pide despliegue en la nube |
+| 45 | Usuarios en la API | Login (GET), registro (POST), perfil y cambio de rol (PUT) y eliminar cuenta (DELETE) sobre `/api/usuarios` |
+| 46 | Pedidos en la API | La compra guarda el pedido (POST `/api/pedidos`) y descuenta el stock (PUT `/api/productos/:id`); historial con GET |
+| 47 | Sesión al recargar | Recordar el usuario conectado en `sessionStorage` |
+| 48 | Datos iniciales | `api/db.inicial.json` y `npm run reset:api`; las pruebas usan la copia limpia |
+| 49 | Más pruebas unitarias | `sesion.service.spec.ts` y pruebas de pedidos (36 pruebas en total) |
+| 50 | Documentación | JSDoc de lo nuevo, `npm run docs` al 100 %, README y `LIBRERIAS.txt` |
+| 51 | Pruebas manuales | Recorrer todas las páginas con los dos roles en celular, tablet y PC |
+| 52 | Grabar el video | Kaltura, siguiendo `docs/guion-video.md` |
+| 53 | Entrega | `npm run reset:api`, ZIP sin `node_modules`, `dist`, `.angular` ni `documentation` + links de Git, Trello y video en el AVA |

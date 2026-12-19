@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SesionService } from '../../servicios/sesion.service';
@@ -29,7 +31,7 @@ describe('Registro (formulario reactivo)', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Registro],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(Registro);
@@ -93,11 +95,15 @@ describe('Registro (formulario reactivo)', () => {
     expect(fixture.nativeElement.querySelector('#error-nombre').textContent).toContain('obligatorio');
   });
 
-  it('registra al usuario con datos válidos y el botón Limpiar vacía el formulario', () => {
+  it('registra al usuario en la API con datos válidos y el botón Limpiar vacía el formulario', () => {
     const sesion = TestBed.inject(SesionService);
     componente.formulario.setValue(DATOS_VALIDOS);
     componente.enviar();
 
+    const req = TestBed.inject(HttpTestingController).expectOne('api/usuarios');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body.rol).toBe('cliente');
+    req.flush(req.request.body);
     expect(sesion.buscarUsuario('anap')).toBeDefined();
     expect(componente.tipoMensaje).toBe('success');
 

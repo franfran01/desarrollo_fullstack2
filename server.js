@@ -2,7 +2,7 @@
 // Sin dependencias, solo Node. Uso: `node server.js` (puerto 3000, o el de la variable PORT).
 //   GET    /api/productos        lista       GET /api/productos/catan  uno
 //   POST   /api/productos        agrega      PUT /api/productos/catan  reemplaza
-//   DELETE /api/productos/catan  elimina     (igual para /api/eventos)
+//   DELETE /api/productos/catan  elimina     (igual para /api/eventos, /api/usuarios y /api/pedidos)
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -29,6 +29,14 @@ function cuerpo(req) {
 }
 
 async function api(req, res, coleccion, id) {
+  // Primero se recibe el cuerpo y recién después se lee el archivo: así dos pedidos simultáneos
+  // (por ejemplo, varios PUT de stock al confirmar una compra) no se pisan entre sí.
+  let datos;
+  if (req.method === 'POST' || req.method === 'PUT') {
+    try { datos = await cuerpo(req); } catch { return responder(res, 400, { error: 'JSON inválido' }); }
+    if (typeof datos !== 'object' || Array.isArray(datos) || datos === null) return responder(res, 400, { error: 'Se espera un objeto' });
+  }
+
   const db = leer();
   const lista = db[coleccion];
   if (!Array.isArray(lista)) return responder(res, 404, { error: `No existe /api/${coleccion}` });
@@ -37,10 +45,6 @@ async function api(req, res, coleccion, id) {
 
   if (req.method === 'GET') return responder(res, 200, id === undefined ? lista : lista[i]);
   if (req.method === 'DELETE') { lista.splice(i, 1); escribir(db); return responder(res, 200, {}); }
-
-  let datos;
-  try { datos = await cuerpo(req); } catch { return responder(res, 400, { error: 'JSON inválido' }); }
-  if (typeof datos !== 'object' || Array.isArray(datos) || datos === null) return responder(res, 400, { error: 'Se espera un objeto' });
 
   if (req.method === 'POST' && id === undefined) {
     if (datos.id === undefined) datos.id = Math.max(0, ...lista.map((x) => Number(x.id) || 0)) + 1;

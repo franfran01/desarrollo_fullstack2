@@ -33,6 +33,10 @@ export class Carrito {
   lineas: LineaCarrito[] = [];
   /** Total a pagar. */
   total = 0;
+  /** Mensaje si la API no pudo registrar la compra. */
+  errorApi = '';
+  /** `true` mientras se espera la respuesta de la API (desactiva el botón para no comprar dos veces). */
+  enviando = false;
 
   /** Formulario reactivo de despacho y pago; la dirección parte con la del perfil. */
   formulario = inject(FormBuilder).nonNullable.group({
@@ -91,7 +95,7 @@ export class Carrito {
     this.refrescar();
   }
 
-  /** @description Valida el formulario, registra la compra simulada y navega a la confirmación. */
+  /** @description Valida el formulario, registra la compra simulada en la API y navega a la confirmación. */
   confirmar(): void {
     const usuario = this.sesion.usuarioActual;
     if (!usuario) return;
@@ -100,11 +104,20 @@ export class Carrito {
       return;
     }
     const { direccion, pago } = this.formulario.getRawValue();
-    const pedido = this.tienda.confirmarCompra(usuario, direccion.trim(), pago);
-    if (!pedido) return this.refrescar();
-
-    // El pedido viaja a la página de confirmación con NavigationExtras (state)
-    const extras: NavigationExtras = { state: { pedido } };
-    this.router.navigate(['/compra-exitosa'], extras);
+    this.errorApi = '';
+    this.enviando = true;
+    this.tienda.confirmarCompra(usuario, direccion.trim(), pago).subscribe({
+      next: (pedido) => {
+        this.enviando = false;
+        if (!pedido) return this.refrescar();
+        // El pedido viaja a la página de confirmación con NavigationExtras (state)
+        const extras: NavigationExtras = { state: { pedido } };
+        this.router.navigate(['/compra-exitosa'], extras);
+      },
+      error: () => {
+        this.enviando = false;
+        this.errorApi = 'No se pudo registrar la compra en el servidor. Intenta de nuevo.';
+      },
+    });
   }
 }

@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { forkJoin, map, Observable, of, switchMap, tap } from 'rxjs';
 import { CATEGORIAS, Evento, ItemCarrito, Pedido, Producto, Usuario } from '../datos/datos';
 
 /**
@@ -15,9 +15,10 @@ export interface LineaCarrito {
 
 /**
  * @description
- * Productos, carrito y pedidos de la tienda. El catálogo y los eventos vienen de la API REST
- * de `server.js` (archivo `api/db.json`): se leen con GET y el administrador agrega (POST),
- * modifica (PUT) y elimina (DELETE) juegos. El carrito y los pedidos viven en memoria.
+ * Productos, carrito y pedidos de la tienda. El catálogo, los eventos y los pedidos vienen de la API REST
+ * de `server.js` (archivo `api/db.json`): se leen con GET, el administrador agrega (POST),
+ * modifica (PUT) y elimina (DELETE) juegos, y cada compra guarda el pedido (POST) y descuenta
+ * el stock de los juegos (PUT). Solo el carrito vive en memoria.
  *
  * @usageNotes
  * ```ts
@@ -28,6 +29,7 @@ export interface LineaCarrito {
  * this.tienda.agregarAlCarrito('catan', 2);   // devuelve las unidades agregadas
  * const lineas = this.tienda.detalleCarrito();
  * const total = this.tienda.totalDetalle(lineas);
+ * this.tienda.confirmarCompra(usuario, direccion, pago).subscribe((pedido) => ...);
  * ```
  */
 @Injectable({ providedIn: 'root' })
@@ -44,7 +46,7 @@ export class TiendaService {
   /** Juegos y cantidades que el visitante o cliente agregó al carrito. */
   carrito: ItemCarrito[] = [];
 
-  /** Compras confirmadas de todos los clientes. */
+  /** Compras confirmadas de todos los clientes: lo que trajo {@link cargarPedidos} más las nuevas. */
   pedidos: Pedido[] = [];
 
   /* ---------- Datos desde la API REST ---------- */
@@ -55,6 +57,14 @@ export class TiendaService {
    */
   cargarProductos(): Observable<Producto[]> {
     return this.http.get<Producto[]>(`${TiendaService.API}/productos`).pipe(tap((lista) => (this.productos = lista)));
+  }
+
+  /**
+   * @description GET `api/pedidos`: lee las compras ya hechas y las guarda en {@link pedidos}.
+   * @returns Observable con la lista de pedidos.
+   */
+  cargarPedidos(): Observable<Pedido[]> {
+    return this.http.get<Pedido[]>(`${TiendaService.API}/pedidos`).pipe(tap((lista) => (this.pedidos = lista)));
   }
 
   /**
@@ -210,28 +220,40 @@ export class TiendaService {
   /* ---------- Pedidos ---------- */
 
   /**
-   * @description Compra simulada: guarda el pedido, descuenta el stock y vacía el carrito. No cobra nada.
+   * @description Compra simulada (no cobra nada): primero guarda el pedido con POST `api/pedidos` y, cuando la API
+   * lo confirma, descuenta el stock de cada juego con PUT `api/productos/:id`. Al terminar suma el pedido al historial,
+   * actualiza el stock en pantalla y vacía el carrito. Si el pedido no se pudo guardar, el stock no se toca.
    * @param usuario Cliente que compra.
    * @param direccion Dirección de despacho.
    * @param pago Medio de pago elegido.
-   * @returns El pedido creado, o `null` si el carrito estaba vacío.
+   * @returns Observable con el pedido creado, o con `null` si el carrito estaba vacío (no llama a la API).
    */
-  confirmarCompra(usuario: Usuario, direccion: string, pago: string): Pedido | null {
+  confirmarCompra(usuario: Usuario, direccion: string, pago: string): Observable<Pedido | null> {
     const lineas = this.detalleCarrito();
-    if (!lineas.length) return null;
-    for (const l of lineas) l.producto.stock -= l.cantidad;
+    if (!lineas.length) return of(null);
 
+    const numero = Math.max(1000, ...this.pedidos.map((p) => p.numero)) + 1;
     const pedido: Pedido = {
-      numero: 1001 + this.pedidos.length,
+      id: numero,
+      numero,
       usuario: usuario.usuario,
-      fecha: new Date(),
+      fecha: new Date().toISOString(),
       direccion,
       pago,
       items: lineas.map((l) => ({ nombre: l.producto.nombre, precio: this.precioFinal(l.producto), cantidad: l.cantidad })),
       total: this.totalDetalle(lineas),
     };
-    this.pedidos.push(pedido);
-    this.carrito = [];
-    return pedido;
+    const descontarStock = () => forkJoin(lineas.map((l) =>
+      this.http.put<Producto>(`${TiendaService.API}/productos/${l.producto.id}`, { ...l.producto, stock: l.producto.stock - l.cantidad })));
+
+    return this.http.post<Pedido>(`${TiendaService.API}/pedidos`, pedido).pipe(
+      switchMap((guardado) => descontarStock().pipe(map((productos) => ({ guardado, productos })))),
+      tap(({ guardado, productos }) => {
+        productos.forEach((p, n) => (lineas[n].producto.stock = p.stock));
+        this.pedidos.push(guardado);
+        this.carrito = [];
+      }),
+      map(({ guardado }) => guardado),
+    );
   }
 }

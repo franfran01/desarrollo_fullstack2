@@ -38,6 +38,8 @@ export class Perfil {
   );
   /** Mensaje de confirmación después de guardar. */
   mensaje = '';
+  /** Mensaje si la API no pudo guardar los cambios. */
+  errorApi = '';
 
   /** @description Carga los datos del usuario al abrir la página. */
   constructor() {
@@ -75,7 +77,7 @@ export class Perfil {
     this.mensaje = '';
   }
 
-  /** @description Valida el formulario y guarda los cambios del perfil. */
+  /** @description Valida el formulario y guarda los cambios del perfil en la API (PUT `api/usuarios/:id`). */
   guardar(): void {
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
@@ -89,8 +91,13 @@ export class Perfil {
       direccion: datos.direccion.trim(),
     };
     if (datos.clave) cambios.clave = datos.clave;
-    this.sesion.actualizarUsuario(datos.usuario, cambios);
-    this.cargar();
-    this.mensaje = 'Tus datos se guardaron correctamente.';
+    this.errorApi = '';
+    this.sesion.actualizarUsuario(datos.usuario, cambios).subscribe({
+      next: () => {
+        this.cargar();
+        this.mensaje = 'Tus datos se guardaron correctamente.';
+      },
+      error: () => (this.errorApi = 'No se pudieron guardar los cambios en el servidor. Intenta de nuevo.'),
+    });
   }
 }

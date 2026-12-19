@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import db from '../../../../api/db.json';
+import db from '../../../../api/db.inicial.json';
 import { Producto } from '../../datos/datos';
 import { TiendaService } from '../../servicios/tienda.service';
 import { Catalogo } from './catalogo';

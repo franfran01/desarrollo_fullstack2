@@ -1,0 +1,82 @@
+DADO LOCO - LIBRERÍAS ADICIONALES, DOCUMENTACIÓN Y BACKEND (JSON)
+Desarrollo Full Stack II (DSY2202) - Evaluación Final Transversal
+===================================================================
+
+Requisitos: Node.js 22 o superior y npm. Todas las librerías quedan en package.json,
+así que basta con ejecutar "npm install" dentro de la carpeta del proyecto para instalarlas.
+No hace falta instalar nada de forma global.
+
+
+1. LIBRERÍAS ADICIONALES INSTALADAS
+-----------------------------------
+Además de lo que trae un proyecto nuevo de Angular (ng new), se instalaron:
+
+  bootstrap 5.3.3  (dependencia)
+    Instalación: npm install bootstrap
+    Para qué:    grilla de 12 columnas (diseño responsive para celular, tablet y PC),
+                 componentes visuales (menú desplegable, tablas, alertas, formularios)
+                 y clases de validación (is-invalid / invalid-feedback).
+    Cómo se integra: en angular.json, dentro de "styles" (bootstrap.min.css) y
+                 "scripts" (bootstrap.bundle.min.js), tanto en "build" como en "test".
+
+  @compodoc/compodoc 2.0.0  (dependencia de desarrollo)
+    Instalación: npm install --save-dev @compodoc/compodoc
+    Para qué:    generar la documentación del proyecto a partir de los comentarios
+                 JSDoc (/** ... */) del código.
+    Comandos:    npm run docs        -> genera la carpeta documentation/
+                 npm run docs:serve  -> la genera y la abre en http://localhost:8080
+
+Librerías que ya vienen con Angular y se usan en el proyecto:
+  @angular/* 20.3     Framework (componentes standalone, router, formularios reactivos,
+                      HttpClient para consumir la API).
+  rxjs 7.8            Observables de las llamadas HTTP.
+  jasmine-core 5.7    Para escribir las pruebas unitarias.
+  karma 6.4           Ejecuta las pruebas en Chrome (ng test).
+
+El backend (server.js) NO usa librerías externas: solo módulos propios de Node.js
+(http, fs y path).
+
+
+2. DOCUMENTACIÓN GENERADA
+-------------------------
+  - Comentarios JSDoc con @description, @param, @returns y @usageNotes en componentes,
+    servicios, guards, pipe, validadores, interfaces y rutas.
+  - Compodoc genera la documentación en documentation/ (cobertura de documentación 100 %).
+    La carpeta no va en el ZIP ni en Git porque se vuelve a crear con "npm run docs".
+  - README.md: cómo ejecutar el proyecto, cuentas de prueba, API, pruebas y requisitos.
+  - docs/tareas-trello.md: tareas del tablero Trello.
+  - docs/guion-video.md: guion de la presentación en video.
+
+
+3. ELEMENTOS BACKEND CONSUMIDOS (JSON)
+--------------------------------------
+Archivo:  api/db.json  (datos que la app lee y modifica)
+          api/db.inicial.json  (copia limpia; "npm run reset:api" la copia sobre db.json)
+Servidor: server.js, se inicia con "npm run api" (puerto 3000). En desarrollo,
+          "ng serve" envía las llamadas /api a ese puerto (proxy.conf.json).
+
+Colecciones y métodos que consume la aplicación:
+
+  /api/productos   GET (catálogo), POST (agregar juego), PUT (modificar juego y
+                   descontar stock al comprar), DELETE (eliminar juego)
+  /api/eventos     GET (página de eventos)
+  /api/usuarios    GET (inicio de sesión), POST (registro), PUT (modificar perfil y
+                   cambiar rol), DELETE (el administrador elimina cuentas)
+  /api/pedidos     GET (historial de compras y ventas), POST (compra simulada)
+
+Cuentas de prueba (en api/db.json):
+  Administrador:  usuario "admin"    contraseña "Admin123"
+  Cliente:        usuario "cliente"  contraseña "Cliente123"
+
+Nota: el pago es simulado. No se integra WebPay ni se guardan datos de pago en el JSON;
+el pedido solo registra el medio de pago elegido (débito, crédito o transferencia).
+
+
+4. CÓMO EJECUTAR
+----------------
+  npm install
+  npm run api          (terminal 1: API REST en http://localhost:3000)
+  ng serve             (terminal 2: app en http://localhost:4200)
+  ng test              (36 pruebas unitarias con Jasmine y Karma)
+  npm run test:api     (prueba de la API REST)
+  npm run docs:serve   (documentación en http://localhost:8080)

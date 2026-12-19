@@ -56,7 +56,7 @@ export class Registro {
     return mensajeError(control);
   }
 
-  /** @description Valida el formulario y registra la cuenta si el usuario y el correo no existen. */
+  /** @description Valida el formulario y registra la cuenta en la API (POST `api/usuarios`) si el usuario y el correo no existen. */
   enviar(): void {
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
@@ -67,23 +67,29 @@ export class Registro {
 
     const datos = this.formulario.getRawValue();
     const usuario = datos.usuario.trim();
-    const creado = this.sesion.registrar({
+    this.sesion.registrar({
       usuario,
       nombre: datos.nombre.trim(),
       correo: datos.correo.trim(),
       clave: datos.clave,
       fecha: datos.fecha,
       direccion: datos.direccion.trim(),
+    }).subscribe({
+      next: (creado) => {
+        if (!creado) {
+          this.mensaje = 'Ese nombre de usuario o correo ya está registrado.';
+          this.tipoMensaje = 'danger';
+          return;
+        }
+        this.limpiar();
+        this.mensaje = `¡Registro exitoso! Te damos la bienvenida a Dado Loco, ${usuario}. Ya puedes iniciar sesión.`;
+        this.tipoMensaje = 'success';
+      },
+      error: () => {
+        this.mensaje = 'No se pudo guardar la cuenta en el servidor. Intenta de nuevo.';
+        this.tipoMensaje = 'danger';
+      },
     });
-
-    if (!creado) {
-      this.mensaje = 'Ese nombre de usuario o correo ya está registrado.';
-      this.tipoMensaje = 'danger';
-      return;
-    }
-    this.limpiar();
-    this.mensaje = `¡Registro exitoso! Te damos la bienvenida a Dado Loco, ${usuario}. Ya puedes iniciar sesión.`;
-    this.tipoMensaje = 'success';
   }
 
   /** @description Botón Limpiar: vacía el formulario y el mensaje. */

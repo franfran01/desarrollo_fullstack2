@@ -158,5 +158,27 @@
       "cupos": 20,
       "valor": 2000
     }
-  ]
+  ],
+  "usuarios": [
+    {
+      "id": "admin",
+      "usuario": "admin",
+      "nombre": "Administradora Dado Loco",
+      "correo": "admin@dadoloco.cl",
+      "clave": "Admin123",
+      "rol": "admin",
+      "direccion": ""
+    },
+    {
+      "id": "cliente",
+      "usuario": "cliente",
+      "nombre": "Camila Rojas",
+      "correo": "cliente@dadoloco.cl",
+      "clave": "Cliente123",
+      "rol": "cliente",
+      "direccion": "Av. Siempre Viva 742, Santiago",
+      "fecha": "2000-05-14"
+    }
+  ],
+  "pedidos": []
 }

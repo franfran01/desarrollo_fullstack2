@@ -1,6 +1,10 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, provideRouter, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { adminGuard, sesionGuard } from './sesion.guard';
+import db from '../../../api/db.inicial.json';
+import { Usuario } from '../datos/datos';
 import { SesionService } from './sesion.service';
 
 describe('Guards de sesión y rol', () => {
@@ -14,8 +18,9 @@ describe('Guards de sesión y rol', () => {
     TestBed.runInInjectionContext(() => guard(ruta, estado(url)));
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     sesion = TestBed.inject(SesionService);
+    sesion.usuarios = structuredClone(db.usuarios) as Usuario[]; // como si ya hubiera respondido GET api/usuarios
     router = TestBed.inject(Router);
   });
 

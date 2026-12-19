@@ -6,6 +6,7 @@
     "start": "ng serve",
     "api": "node server.js",
     "test:api": "node --test server.test.js",
+    "reset:api": "node -e \"require('fs').copyFileSync('api/db.inicial.json', 'api/db.json')\"",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",

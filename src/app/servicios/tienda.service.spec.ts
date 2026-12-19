@@ -1,14 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import db from '../../../api/db.json';
-import { CUENTAS_DEMO, Producto } from '../datos/datos';
+import db from '../../../api/db.inicial.json';
+import { Pedido, Producto, Usuario } from '../datos/datos';
 import { TiendaService } from './tienda.service';
 
 describe('TiendaService', () => {
   let tienda: TiendaService;
   let http: HttpTestingController;
-  const cliente = CUENTAS_DEMO[1];
+  const cliente = db.usuarios[1] as Usuario;
 
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
@@ -86,19 +86,51 @@ describe('TiendaService', () => {
     expect(tienda.agregarAlCarrito('hanabi')).toBe(0);
   });
 
-  it('al confirmar la compra guarda el pedido, descuenta el stock y vacía el carrito', () => {
+  it('al confirmar la compra guarda el pedido con POST, descuenta el stock con PUT y vacía el carrito', () => {
     tienda.agregarAlCarrito('uno', 3);
-    const pedido = tienda.confirmarCompra(cliente, 'Av. Siempre Viva 742', 'Transferencia');
+    let pedido: Pedido | null = null;
+    tienda.confirmarCompra(cliente, 'Av. Siempre Viva 742', 'Transferencia').subscribe((p) => (pedido = p));
 
-    expect(pedido?.numero).toBe(1001);
-    expect(pedido?.total).toBe(3 * 6990);
+    const post = http.expectOne('api/pedidos');
+    expect(post.request.method).toBe('POST');
+    expect(post.request.body.numero).toBe(1001);
+    expect(post.request.body.total).toBe(3 * 6990);
+    post.flush(post.request.body);
+
+    // Recién con el pedido guardado se descuenta el stock
+    const put = http.expectOne('api/productos/uno');
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.body.stock).toBe(22);
+    expect(tienda.carrito.length).toBe(1); // aún no termina
+    put.flush(put.request.body);
+    expect(pedido!.numero).toBe(1001);
     expect(tienda.buscarProducto('uno')?.stock).toBe(22);
     expect(tienda.carrito.length).toBe(0);
     expect(tienda.pedidos.length).toBe(1);
   });
 
-  it('no crea un pedido si el carrito está vacío', () => {
-    expect(tienda.confirmarCompra(cliente, 'Av. Siempre Viva 742', 'Transferencia')).toBeNull();
+  it('no crea un pedido si el carrito está vacío ni si la API falla', () => {
+    let pedido: Pedido | null | undefined;
+    tienda.confirmarCompra(cliente, 'Av. Siempre Viva 742', 'Transferencia').subscribe((p) => (pedido = p));
+    expect(pedido).toBeNull(); // sin llamar a la API
+
+    tienda.agregarAlCarrito('uno', 1);
+    tienda.confirmarCompra(cliente, 'Av. Siempre Viva 742', 'Transferencia').subscribe({ error: () => {} });
+    http.expectOne('api/pedidos').flush('falla', { status: 500, statusText: 'Error' });
     expect(tienda.pedidos.length).toBe(0);
+    expect(tienda.buscarProducto('uno')?.stock).toBe(25);
+    expect(tienda.carrito.length).toBe(1);
+  });
+
+  it('lee los pedidos guardados y numera el siguiente a continuación', () => {
+    tienda.cargarPedidos().subscribe();
+    http.expectOne('api/pedidos').flush([{ id: 1005, numero: 1005, usuario: 'cliente', fecha: '2026-12-01T12:00:00.000Z', direccion: 'Casa', pago: 'Transferencia', items: [], total: 0 }]);
+    tienda.agregarAlCarrito('uno', 1);
+    tienda.confirmarCompra(cliente, 'Casa', 'Transferencia').subscribe();
+    const post = http.expectOne('api/pedidos');
+    expect(post.request.body.numero).toBe(1006);
+    post.flush(post.request.body);
+    http.expectOne('api/productos/uno').flush({ ...tienda.buscarProducto('uno')!, stock: 24 });
+    expect(tienda.pedidos.length).toBe(2);
   });
 });
